@@ -10,7 +10,7 @@ public record ArtistaResponse(
         int oyentesMensuales) {
 
     public static ArtistaResponse from(Artista a) {
-        return new ArtistaResponse(a.getArtista_id(), a.getNombre_artista(),
-                a.getGenero_musica(), a.getFoto(), a.getOyentes_mensuales());
+        return new ArtistaResponse(a.getArtistaId(), a.getNombreArtista(),
+                a.getGeneroMusica(), a.getFoto(), a.getOyentesMensuales());
     }
 }
