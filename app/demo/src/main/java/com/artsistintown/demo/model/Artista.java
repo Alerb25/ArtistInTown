@@ -21,21 +21,21 @@ import lombok.ToString;
 @ToString
 @NoArgsConstructor
 public class Artista {
-    //atributos
+    // atributos
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long artista_id;
+    private Long artistaId;
 
     @Column(nullable = false)
-    private String nombre_artista;
- 
+    private String nombreArtista;
+
     @Column(nullable = false)
-    private  String genero_musica;
+    private String generoMusica;
 
     @Column(nullable = false)
     private String foto;
-    
+
     @Column(nullable = false)
-    private int oyentes_mensuales;
-    
+    private int oyentesMensuales;
+
 }

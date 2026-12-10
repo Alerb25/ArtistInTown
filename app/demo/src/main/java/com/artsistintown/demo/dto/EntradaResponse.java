@@ -18,6 +18,6 @@ public record EntradaResponse(
         var c = e.getConcierto();
         return new EntradaResponse(e.getEntradaId(), e.getCodigoEntrada(),
                 e.getUsuario().getUsuarioId(), c.getConciertoId(),
-                c.getArtista().getNombre_artista(), c.getCiudad(), c.getRecinto(), c.getFecha());
+                c.getArtista().getNombreArtista(), c.getCiudad(), c.getRecinto(), c.getFecha());
     }
 }

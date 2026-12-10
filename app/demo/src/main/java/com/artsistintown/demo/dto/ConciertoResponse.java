@@ -16,6 +16,6 @@ public record ConciertoResponse(
     public static ConciertoResponse from(Concierto c) {
         return new ConciertoResponse(c.getConciertoId(), c.getFecha(), c.getCiudad(),
                 c.getRecinto(), c.getPrecio(),
-                c.getArtista().getArtista_id(), c.getArtista().getNombre_artista());
+                c.getArtista().getArtistaId(), c.getArtista().getNombreArtista());
     }
 }
