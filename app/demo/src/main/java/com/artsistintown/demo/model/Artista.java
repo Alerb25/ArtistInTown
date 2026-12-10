@@ -29,7 +29,7 @@ public class Artista {
     @Column(nullable = false)
     private String nombre_artista;
  
-    @Column(nullable = false, unique=true)
+    @Column(nullable = false)
     private  String genero_musica;
 
     @Column(nullable = false)

@@ -51,7 +51,7 @@ CREATE TABLE entrada (
     entrada_id     INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id     INT          NOT NULL,
     concierto_id   INT          NOT NULL,
-    codigo_entrada VARCHAR(100) NOT NULL UNIQUE,
+    codigo_entrada VARCHAR(500) NOT NULL UNIQUE,
     CONSTRAINT fk_entrada_usuario FOREIGN KEY (usuario_id)
         REFERENCES usuario(usuario_id) ON DELETE RESTRICT,
     CONSTRAINT fk_entrada_concierto FOREIGN KEY (concierto_id)
