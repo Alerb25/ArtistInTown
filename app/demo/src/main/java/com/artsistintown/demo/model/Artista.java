@@ -37,12 +37,5 @@ public class Artista {
     
     @Column(nullable = false)
     private int oyentes_mensuales;
-
-    //Relaciones
-    //Artista 1:N Concierto
-    @ToString.Exclude
-    @OneToMany(cascade=CascadeType.REMOVE,mappedBy = "artista", orphanRemoval = true)
-    private List<Concierto> conciertos = new ArrayList<>();
-
-    //
+    
 }

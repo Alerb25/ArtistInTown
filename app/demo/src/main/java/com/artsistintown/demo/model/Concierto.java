@@ -35,5 +35,5 @@ public class Concierto {
     @Column(nullable = false)
     private double precio;
 
-    //Relaciones
+    
 }
