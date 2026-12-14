@@ -8,5 +8,6 @@ import com.artsistintown.demo.model.Concierto;
 
 public interface ConciertoRepository extends JpaRepository<Concierto, Long> {
     Page<Concierto> findByCiudadIgnoreCase(String ciudad, Pageable pageable);
-    Page<Concierto> findByArtistaArtistaId(Long artistaId, Pageable pageable);
+
+    Page<Concierto> findByArtistaId(String artistaId, Pageable pageable);
 }

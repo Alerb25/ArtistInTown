@@ -19,15 +19,15 @@ public class ConciertoController {
 
     private final ConciertoService conciertoService;
 
-    //filtra o por ciudad o por artista
+    // filtra o por ciudad o por artista
     @GetMapping
     public Page<ConciertoResponse> listar(@RequestParam(required = false) String ciudad,
-                                          @RequestParam(required = false) Long artistaId,
-                                          Pageable pageable) {
+            @RequestParam(required = false) String artistaId,
+            Pageable pageable) {
         return conciertoService.listar(ciudad, artistaId, pageable);
     }
 
-    //CRUD de concierto
+    // CRUD de concierto
     @GetMapping("/{id}")
     public ConciertoResponse obtener(@PathVariable Long id) {
         return conciertoService.obtener(id);

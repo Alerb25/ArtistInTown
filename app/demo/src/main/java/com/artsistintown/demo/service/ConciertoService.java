@@ -7,11 +7,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.artsistintown.demo.dto.ArtistaResponse;
 import com.artsistintown.demo.dto.ConciertoRequest;
 import com.artsistintown.demo.dto.ConciertoResponse;
-import com.artsistintown.demo.model.Artista;
 import com.artsistintown.demo.model.Concierto;
-import com.artsistintown.demo.repository.ArtistaRepository;
 import com.artsistintown.demo.repository.ConciertoRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -22,16 +21,16 @@ import lombok.RequiredArgsConstructor;
 public class ConciertoService {
 
     private final ConciertoRepository conciertoRepository;
-    private final ArtistaRepository artistaRepository;
+    private final ArtistaService artistaService;
 
     // lista conciertos, filtrando por ciudad o por artista
     @Transactional(readOnly = true)
-    public Page<ConciertoResponse> listar(String ciudad, Long artistaId, Pageable pageable) {
+    public Page<ConciertoResponse> listar(String ciudad, String artistaId, Pageable pageable) {
         Page<Concierto> page;
         if (ciudad != null && !ciudad.isBlank()) {
             page = conciertoRepository.findByCiudadIgnoreCase(ciudad, pageable);
-        } else if (artistaId != null) {
-            page = conciertoRepository.findByArtistaArtistaId(artistaId, pageable);
+        } else if (artistaId != null && !artistaId.isBlank()) {
+            page = conciertoRepository.findByArtistaId(artistaId, pageable);
         } else {
             page = conciertoRepository.findAll(pageable);
         }
@@ -67,12 +66,12 @@ public class ConciertoService {
     }
 
     private void aplicar(Concierto c, ConciertoRequest req) {
-        Artista artista = artistaRepository.findById(req.artistaId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El artista no existe"));
+        ArtistaResponse artista = artistaService.buscarPorId(req.artistaId());
+        c.setArtistaId(artista.artistaId());
+        c.setNombreArtista(artista.nombreArtista());
         c.setFecha(req.fecha());
         c.setCiudad(req.ciudad());
         c.setRecinto(req.recinto());
         c.setPrecio(req.precio());
-        c.setArtista(artista);
     }
 }

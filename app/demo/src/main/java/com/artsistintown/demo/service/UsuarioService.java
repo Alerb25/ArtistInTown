@@ -1,5 +1,6 @@
 package com.artsistintown.demo.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -12,7 +13,6 @@ import org.springframework.web.server.ResponseStatusException;
 import com.artsistintown.demo.dto.ArtistaResponse;
 import com.artsistintown.demo.dto.UsuarioRequest;
 import com.artsistintown.demo.dto.UsuarioResponse;
-import com.artsistintown.demo.model.Artista;
 import com.artsistintown.demo.model.Usuario;
 import com.artsistintown.demo.repository.UsuarioRepository;
 
@@ -65,17 +65,20 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public List<ArtistaResponse> favoritos(Long id) {
-        return buscar(id).getFavoritos().stream().map(ArtistaResponse::from).toList();
+        List<ArtistaResponse> resultado = new ArrayList<>();
+        for (String artistaId : buscar(id).getFavoritos()) {
+            resultado.add(artistaService.buscarPorId(artistaId));
+        }
+        return resultado;
     }
 
-    public void seguir(Long id, Long artistaId) {
-        Usuario u = buscar(id);
-        Artista a = artistaService.buscar(artistaId);
-        u.getFavoritos().add(a);
+    public void seguir(Long id, String artistaId) {
+        artistaService.buscarPorId(artistaId);
+        buscar(id).getFavoritos().add(artistaId);
     }
 
-    public void dejarDeSeguir(Long id, Long artistaId) {
-        buscar(id).getFavoritos().removeIf(a -> a.getArtistaId().equals(artistaId));
+    public void dejarDeSeguir(Long id, String artistaId) {
+        buscar(id).getFavoritos().remove(artistaId);
     }
 
     // usado tambien por EntradaService

@@ -10,12 +10,11 @@ public record ConciertoResponse(
         String ciudad,
         String recinto,
         double precio,
-        Long artistaId,
+        String artistaId,
         String nombreArtista) {
 
     public static ConciertoResponse from(Concierto c) {
         return new ConciertoResponse(c.getConciertoId(), c.getFecha(), c.getCiudad(),
-                c.getRecinto(), c.getPrecio(),
-                c.getArtista().getArtistaId(), c.getArtista().getNombreArtista());
+                c.getRecinto(), c.getPrecio(), c.getArtistaId(), c.getNombreArtista());
     }
 }

@@ -22,13 +22,13 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
 
-    //lista los usuarios
+    // lista los usuarios
     @GetMapping
     public Page<UsuarioResponse> listar(Pageable pageable) {
         return usuarioService.listar(pageable);
     }
 
-    //CRUD
+    // CRUD
     @GetMapping("/{id}")
     public UsuarioResponse obtener(@PathVariable Long id) {
         return usuarioService.obtener(id);
@@ -51,7 +51,7 @@ public class UsuarioController {
         usuarioService.eliminar(id);
     }
 
-    //  Favoritos seguir o dejar de seguir artistas
+    // Favoritos seguir o dejar de seguir artistas
     @GetMapping("/{id}/favoritos")
     public List<ArtistaResponse> favoritos(@PathVariable Long id) {
         return usuarioService.favoritos(id);
@@ -59,13 +59,13 @@ public class UsuarioController {
 
     @PostMapping("/{id}/favoritos/{artistaId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void seguir(@PathVariable Long id, @PathVariable Long artistaId) {
+    public void seguir(@PathVariable Long id, @PathVariable String artistaId) {
         usuarioService.seguir(id, artistaId);
     }
 
     @DeleteMapping("/{id}/favoritos/{artistaId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void dejarDeSeguir(@PathVariable Long id, @PathVariable Long artistaId) {
+    public void dejarDeSeguir(@PathVariable Long id, @PathVariable String artistaId) {
         usuarioService.dejarDeSeguir(id, artistaId);
     }
 }
