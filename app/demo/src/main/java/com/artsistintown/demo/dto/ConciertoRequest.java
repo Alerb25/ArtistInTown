@@ -7,9 +7,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public record ConciertoRequest(
-        @NotNull LocalDate fecha,
-        @NotBlank String ciudad,
-        @NotBlank String recinto,
-        @PositiveOrZero double precio,
-        @NotNull Long artistaId) {
+                @NotNull LocalDate fecha,
+                @NotBlank String ciudad,
+                @NotBlank String recinto,
+                @PositiveOrZero double precio,
+                @NotBlank String artistaId) {
 }

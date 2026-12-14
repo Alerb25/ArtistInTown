@@ -1,76 +1,98 @@
 package com.artsistintown.demo.service;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.artsistintown.demo.dto.ArtistaRequest;
 import com.artsistintown.demo.dto.ArtistaResponse;
-import com.artsistintown.demo.model.Artista;
-import com.artsistintown.demo.repository.ArtistaRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class ArtistaService {
 
-    private final ArtistaRepository artistaRepository;
+    private static final String API_URL = "https://www.theaudiodb.com/api/v1/json/123";
 
-    // lista artistas, filtrando por genero si se indica
-    @Transactional(readOnly = true)
-    public Page<ArtistaResponse> listar(String genero, Pageable pageable) {
-        Page<Artista> page = (genero == null || genero.isBlank())
-                ? artistaRepository.findAll(pageable)
-                : artistaRepository.findByGeneroMusicaIgnoreCase(genero, pageable);
-        return page.map(ArtistaResponse::from);
+    private final ObjectMapper objectMapper;
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    public List<ArtistaResponse> buscarPorNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre del artista es obligatorio");
+        }
+
+        String encoded = URLEncoder.encode(nombre.trim(), StandardCharsets.UTF_8).replace("+", "%20");
+        JsonNode root = consultar(API_URL + "/search.php?s=" + encoded);
+        JsonNode artistas = root.get("artists");
+        if (artistas == null || artistas.isNull() || !artistas.isArray()) {
+            return List.of();
+        }
+
+        List<ArtistaResponse> respuestas = new ArrayList<>();
+        for (JsonNode artista : artistas) {
+            respuestas.add(mapear(artista));
+        }
+        return respuestas;
     }
 
-    // top 10 artistas con mas oyentes mensuales
-    @Transactional(readOnly = true)
-    public List<ArtistaResponse> top10() {
-        return artistaRepository.findTop10ByOrderByOyentesMensualesDesc()
-                .stream().map(ArtistaResponse::from).toList();
+    public ArtistaResponse buscarPorId(String id) {
+        if (id == null || id.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id externo del artista es obligatorio");
+        }
+
+        JsonNode root = consultar(API_URL + "/artist.php?i=" + URLEncoder.encode(id, StandardCharsets.UTF_8));
+        JsonNode artistas = root.get("artists");
+        if (artistas == null || artistas.isNull() || !artistas.isArray() || artistas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista externo no encontrado");
+        }
+        return mapear(artistas.get(0));
     }
 
-    @Transactional(readOnly = true)
-    public ArtistaResponse obtener(Long id) {
-        return ArtistaResponse.from(buscar(id));
+    private JsonNode consultar(String url) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                    .GET()
+                    .header("Accept", "application/json")
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 404) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista externo no encontrado");
+            }
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Error al consultar la API externa de artistas");
+            }
+            return objectMapper.readTree(response.body());
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "No se pudo consultar la API externa de artistas", e);
+        }
     }
 
-    public ArtistaResponse crear(ArtistaRequest req) {
-        Artista a = new Artista();
-        aplicar(a, req);
-        return ArtistaResponse.from(artistaRepository.save(a));
-    }
-
-    public ArtistaResponse actualizar(Long id, ArtistaRequest req) {
-        Artista a = buscar(id);
-        aplicar(a, req);
-        return ArtistaResponse.from(artistaRepository.save(a));
-    }
-
-    public void eliminar(Long id) {
-        artistaRepository.delete(buscar(id));
-    }
-
-    // usado tambien por otros services (conciertos, favoritos)
-    @Transactional(readOnly = true)
-    public Artista buscar(Long id) {
-        return artistaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista no encontrado"));
-    }
-
-    private void aplicar(Artista a, ArtistaRequest req) {
-        a.setNombreArtista(req.nombreArtista());
-        a.setGeneroMusica(req.generoMusica());
-        a.setFoto(req.foto());
-        a.setOyentesMensuales(req.oyentesMensuales());
+    private ArtistaResponse mapear(JsonNode artista) {
+        return new ArtistaResponse(
+                artista.path("idArtist").asText(),
+                artista.path("strArtist").asText(),
+                artista.path("strGenre").asText(),
+                artista.path("strArtistThumb").asText(),
+                artista.path("strBiographyEN").asText(),
+                artista.path("intCharted").isInt()
+                        ? artista.path("intCharted").asInt()
+                        : 0);
     }
 }
