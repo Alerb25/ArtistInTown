@@ -59,8 +59,8 @@ class SecurityConfigTests {
 
     @Test
     void lasEscriturasExigenTokenCsrf() throws Exception {
-        mvc.perform(delete("/api/conciertos/1").with(user("1"))).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/conciertos/1").with(user("1")).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/conciertos/1").with(user("1").roles("Administrador"))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/conciertos/1").with(user("1").roles("Administrador")).with(csrf())).andExpect(status().isNotFound());
     }
 
     @Test

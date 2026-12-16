@@ -3,6 +3,7 @@ package com.artsistintown.demo.controller;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.artsistintown.demo.dto.ConciertoRequest;
@@ -35,17 +36,20 @@ public class ConciertoController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@permisos.admin(authentication)")
     public ConciertoResponse crear(@Valid @RequestBody ConciertoRequest req) {
         return conciertoService.crear(req);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@permisos.admin(authentication)")
     public ConciertoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ConciertoRequest req) {
         return conciertoService.actualizar(id, req);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@permisos.admin(authentication)")
     public void eliminar(@PathVariable Long id) {
         conciertoService.eliminar(id);
     }
