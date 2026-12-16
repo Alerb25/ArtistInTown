@@ -46,6 +46,19 @@ public class UsuarioService {
         return UsuarioResponse.from(usuarioRepository.save(u));
     }
 
+    // login social: devuelve el usuario con ese email o lo registra si es la primera vez
+    public Usuario obtenerOCrear(String email, String nombre) {
+        return usuarioRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
+            String nombreUsuario = nombre == null || nombre.isBlank() ? email : nombre;
+            Usuario u = new Usuario();
+            // nombre_usuario es VARCHAR(50)
+            u.setNombreUsuario(nombreUsuario.substring(0, Math.min(50, nombreUsuario.length())));
+            u.setEmail(email);
+            u.setRol("Registrado");
+            return usuarioRepository.save(u);
+        });
+    }
+
     public UsuarioResponse actualizar(Long id, UsuarioRequest req) {
         validarRol(req.rol());
         Usuario u = buscar(id);
