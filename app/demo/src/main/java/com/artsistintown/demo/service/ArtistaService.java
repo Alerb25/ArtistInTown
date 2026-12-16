@@ -25,7 +25,7 @@ public class ArtistaService {
 
     private static final String API_URL = "https://www.theaudiodb.com/api/v1/json/123";
 
-    private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     public List<ArtistaResponse> buscarPorNombre(String nombre) {
