@@ -1,0 +1,363 @@
+
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ArtistInTown | Detalle del artista</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-dark text-white">
+
+    <!-- Barra de navegación -->
+    <nav class="navbar bg-black border-bottom border-secondary">
+
+        <div class="container d-flex flex-wrap justify-content-between gap-3">
+
+            <a class="navbar-brand text-info fw-bold fs-3" href="index.html">
+                <i class="bi bi-music-note-beamed"></i>
+                ArtistInTown
+            </a>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+
+                <a class="text-white text-decoration-none" href="index.html">
+                    Inicio
+                </a>
+
+                <a class="text-white text-decoration-none" href="conciertos.html">
+                    Conciertos
+                </a>
+
+                <a class="text-info text-decoration-none" href="artistas.html">
+                    Artistas
+                </a>
+
+                <a class="btn btn-primary" href="login.html">
+                    Iniciar sesión
+                </a>
+
+            </div>
+
+        </div>
+
+    </nav>
+
+    <!-- Contenido principal -->
+    <main class="container my-5">
+
+        <!-- Volver al catálogo -->
+        <a href="artistas.html" class="text-info text-decoration-none">
+
+            <i class="bi bi-arrow-left"></i>
+            Volver a artistas
+
+        </a>
+
+        <!-- Información principal del artista -->
+        <section class="bg-body-tertiary border rounded p-4 mt-4">
+
+            <div class="row g-4 align-items-center">
+
+                <!-- Fotografía del artista -->
+                <div class="col-12 col-md-4">
+
+                    <div class="ratio ratio-1x1 w-75 mx-auto">
+
+                        <img src="../static/img/aitana.jpg"
+                             class="rounded-circle object-fit-cover border border-secondary"
+                             alt="Aitana">
+
+                    </div>
+
+                </div>
+
+                <!-- Datos del artista -->
+                <div class="col-12 col-md-8 text-center text-md-start">
+
+                    <p class="text-info fw-bold">
+                        ARTISTA
+                    </p>
+
+                    <h1 class="display-4 fw-bold">Aitana</h1>
+
+                    <span class="badge text-bg-info mb-3">
+                        Pop
+                    </span>
+
+                    <p>
+                        <i class="bi bi-geo-alt text-info"></i>
+                        España
+                    </p>
+
+                    <p>
+                        <i class="bi bi-people text-info"></i>
+                        980 seguidores
+                    </p>
+
+                    <p>
+                        <i class="bi bi-calendar-event text-info"></i>
+                        1 próximo concierto
+                    </p>
+
+                    <!-- Botón para seguir al artista -->
+                    <a href="login.html" class="btn btn-primary">
+
+                        <i class="bi bi-heart"></i>
+                        Seguir artista
+
+                    </a>
+
+                    <p class="small text-body-secondary mt-3 mb-0">
+                        Sigue a este artista para no perderte sus próximos conciertos.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Biografía del artista -->
+        <section class="bg-body-tertiary border rounded p-4 my-4">
+
+            <h2 class="h4 fw-bold mb-3">
+                Sobre el artista
+            </h2>
+
+            <p class="text-body-secondary">
+
+                Aitana es una cantante y compositora española
+                que se dio a conocer en Operación Triunfo 2017.
+
+            </p>
+
+            <p class="text-body-secondary mb-0">
+
+                Su música combina el pop con diferentes estilos musicales.
+                A lo largo de su carrera ha publicado varios álbumes
+                y ha realizado giras por diferentes ciudades.
+
+            </p>
+
+        </section>
+
+        <!-- Información musical -->
+        <section class="bg-body-tertiary border rounded p-4 my-4">
+
+            <h2 class="h4 fw-bold mb-4">
+                Información musical
+            </h2>
+
+            <div class="row g-3">
+
+                <!-- Género -->
+                <div class="col-12 col-md-4">
+
+                    <div class="card text-center h-100 p-3">
+
+                        <i class="bi bi-music-note-beamed text-info fs-2"></i>
+
+                        <h3 class="h6 fw-bold mt-3">
+                            Género musical
+                        </h3>
+
+                        <p class="text-body-secondary mb-0">
+                            Pop
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <!-- Seguidores -->
+                <div class="col-12 col-md-4">
+
+                    <div class="card text-center h-100 p-3">
+
+                        <i class="bi bi-people text-info fs-2"></i>
+
+                        <h3 class="h6 fw-bold mt-3">
+                            Seguidores
+                        </h3>
+
+                        <p class="text-body-secondary mb-0">
+                            980
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <!-- Conciertos -->
+                <div class="col-12 col-md-4">
+
+                    <div class="card text-center h-100 p-3">
+
+                        <i class="bi bi-calendar-event text-info fs-2"></i>
+
+                        <h3 class="h6 fw-bold mt-3">
+                            Próximos conciertos
+                        </h3>
+
+                        <p class="text-body-secondary mb-0">
+                            1
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Próximos conciertos del artista -->
+        <section class="my-5">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+
+                <h2 class="fw-bold">
+                    Próximos conciertos
+                </h2>
+
+                <a href="conciertos.html?artista=Aitana"
+                   class="text-info text-decoration-none">
+
+                    Ver todos
+
+                </a>
+
+            </div>
+
+            <div class="row g-4">
+
+                <!-- Concierto de Aitana -->
+                <div class="col-12 col-md-6 col-lg-4">
+
+                    <article class="card h-100 shadow">
+
+                        <div class="ratio ratio-16x9">
+
+                            <img src="../static/img/aitana.jpg"
+                                 class="card-img-top object-fit-cover"
+                                 alt="Concierto de Aitana">
+
+                        </div>
+
+                        <div class="card-body">
+
+                            <h3 class="h4 fw-bold">
+                                Aitana en Madrid
+                            </h3>
+
+                            <p class="text-body-secondary">
+                                <i class="bi bi-geo-alt text-info"></i>
+                                Movistar Arena, Madrid
+                            </p>
+
+                            <p class="text-body-secondary">
+                                <i class="bi bi-calendar-event text-info"></i>
+                                12 de junio de 2027
+                            </p>
+
+                            <p class="text-body-secondary">
+                                <i class="bi bi-clock text-info"></i>
+                                21:00 horas
+                            </p>
+
+                            <p class="text-info fs-5 fw-bold">
+                                Desde 45 €
+                            </p>
+
+                            <a href="concierto-detalle.html?id=1"
+                               class="btn btn-outline-info w-100">
+
+                                Ver concierto
+
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Invitación a seguir al artista -->
+        <section class="bg-body-tertiary border rounded p-4 text-center my-5">
+
+            <i class="bi bi-heart text-info fs-1"></i>
+
+            <h2 class="h4 fw-bold mt-3">
+                No te pierdas ningún concierto
+            </h2>
+
+            <p class="text-body-secondary">
+
+                Inicia sesión y sigue a tus artistas favoritos
+                para estar al día de sus próximos eventos.
+
+            </p>
+
+            <a href="login.html" class="btn btn-primary">
+                Iniciar sesión
+            </a>
+
+            <a href="registro.html" class="btn btn-outline-info">
+                Crear cuenta
+            </a>
+
+        </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-black border-top border-secondary text-center py-4 mt-5">
+
+        <div class="container">
+
+            <h4 class="text-info fw-bold">ArtistInTown</h4>
+
+            <p class="text-body-secondary">
+                Tu música, tus artistas, tus conciertos.
+            </p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-4 mb-3">
+
+                <a href="index.html" class="text-white text-decoration-none">
+                    Inicio
+                </a>
+
+                <a href="conciertos.html" class="text-white text-decoration-none">
+                    Conciertos
+                </a>
+
+                <a href="artistas.html" class="text-white text-decoration-none">
+                    Artistas
+                </a>
+
+            </div>
+
+            <small class="text-body-secondary">
+                &copy; 2026 ArtistInTown | Proyecto grupal 2º DAW
+            </small>
+
+        </div>
+
+    </footer>
+
+</body>
+
+</html>
