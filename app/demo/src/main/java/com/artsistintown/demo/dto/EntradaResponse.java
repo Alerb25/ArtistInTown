@@ -8,6 +8,7 @@ public record EntradaResponse(
         Long entradaId,
         String codigoEntrada,
         Long usuarioId,
+        String nombreUsuario,
         Long conciertoId,
         String nombreArtista,
         String ciudad,
@@ -16,8 +17,9 @@ public record EntradaResponse(
 
     public static EntradaResponse from(Entrada e) {
         var c = e.getConcierto();
+        var u = e.getUsuario();
         return new EntradaResponse(e.getEntradaId(), e.getCodigoEntrada(),
-                e.getUsuario().getUsuarioId(), c.getConciertoId(),
+                u.getUsuarioId(), u.getNombreUsuario(), c.getConciertoId(),
                 c.getNombreArtista(), c.getCiudad(), c.getRecinto(), c.getFecha());
     }
 }

@@ -21,19 +21,19 @@ public class Concierto {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long conciertoId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 50)
     private String artistaId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String nombreArtista;
 
     @Column(nullable = false)
     private LocalDate fecha;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 50)
     private String ciudad;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String recinto;
 
     @Column(nullable = false)

@@ -29,17 +29,21 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long usuarioId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 50)
     private String nombreUsuario;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 100)
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private String rol;
+
+    // hash BCrypt; null si la cuenta solo entra con Google o GitHub
+    @Column(length = 100)
+    private String password;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "favoritos", joinColumns = @JoinColumn(name = "usuario_id"))
-    @Column(name = "artista_id", nullable = false)
+    @Column(name = "artista_id", nullable = false, length = 50)
     private Set<String> favoritos = new HashSet<>();
 }
