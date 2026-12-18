@@ -1,7 +1,11 @@
 package com.artsistintown.demo.service;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -11,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.artsistintown.demo.dto.EntradaRequest;
 import com.artsistintown.demo.dto.EntradaResponse;
+import com.artsistintown.demo.email.EntradaCreadaEvent;
 import com.artsistintown.demo.model.Concierto;
 import com.artsistintown.demo.model.Entrada;
 import com.artsistintown.demo.model.Usuario;
@@ -28,6 +33,7 @@ public class EntradaService {
     private final EntradaRepository entradaRepository;
     private final UsuarioRepository usuarioRepository;
     private final ConciertoRepository conciertoRepository;
+    private final ApplicationEventPublisher eventos;
 
     // valida que el usuario y el concierto existan, que no haya entrada repetida
     // y genera el codigo UUID para el QR
@@ -37,6 +43,9 @@ public class EntradaService {
         Concierto concierto = conciertoRepository.findById(req.conciertoId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El concierto no existe"));
 
+        if (concierto.getFecha().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El concierto ya se ha celebrado");
+        }
         if (entradaRepository.existsByUsuarioUsuarioIdAndConciertoConciertoId(
                 usuario.getUsuarioId(), concierto.getConciertoId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya tienes entrada para este concierto");
@@ -46,7 +55,13 @@ public class EntradaService {
         e.setUsuario(usuario);
         e.setConcierto(concierto);
         e.setCodigoEntrada(generarCodigo());
-        return EntradaResponse.from(entradaRepository.save(e));
+        Entrada guardada = entradaRepository.save(e);
+
+        // el email de confirmacion se envia cuando se confirma la transaccion
+        eventos.publishEvent(new EntradaCreadaEvent(usuario.getEmail(), usuario.getNombreUsuario(),
+                concierto.getNombreArtista(), concierto.getFecha(), concierto.getCiudad(),
+                concierto.getRecinto(), guardada.getCodigoEntrada()));
+        return EntradaResponse.from(guardada);
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +72,24 @@ public class EntradaService {
     @Transactional(readOnly = true)
     public Page<EntradaResponse> deUsuario(Long usuarioId, Pageable pageable) {
         return entradaRepository.findByUsuarioUsuarioId(usuarioId, pageable).map(EntradaResponse::from);
+    }
+
+    // entrada del usuario para ese concierto, si la tiene
+    @Transactional(readOnly = true)
+    public Optional<EntradaResponse> deUsuarioYConcierto(Long usuarioId, Long conciertoId) {
+        return entradaRepository.findByUsuarioUsuarioIdAndConciertoConciertoId(usuarioId, conciertoId)
+                .map(EntradaResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EntradaResponse> ultimas() {
+        return entradaRepository.findTop5ByOrderByEntradaIdDesc().stream().map(EntradaResponse::from).toList();
+    }
+
+    // id del usuario duenyo de la entrada; vacio si la entrada no existe
+    @Transactional(readOnly = true)
+    public Optional<Long> propietario(Long entradaId) {
+        return entradaRepository.findById(entradaId).map(e -> e.getUsuario().getUsuarioId());
     }
 
     // cancelar asistencia

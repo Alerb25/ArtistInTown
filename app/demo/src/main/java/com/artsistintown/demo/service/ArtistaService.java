@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,19 +15,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.artsistintown.demo.dto.ArtistaResponse;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
 public class ArtistaService {
 
     private static final String API_URL = "https://www.theaudiodb.com/api/v1/json/123";
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    // el JsonMapper (Jackson 3) que configura Spring Boot
+    private final JsonMapper jsonMapper;
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
 
     public List<ArtistaResponse> buscarPorNombre(String nombre) {
         if (nombre == null || nombre.isBlank()) {
@@ -34,9 +39,8 @@ public class ArtistaService {
         }
 
         String encoded = URLEncoder.encode(nombre.trim(), StandardCharsets.UTF_8).replace("+", "%20");
-        JsonNode root = consultar(API_URL + "/search.php?s=" + encoded);
-        JsonNode artistas = root.get("artists");
-        if (artistas == null || artistas.isNull() || !artistas.isArray()) {
+        JsonNode artistas = consultar(API_URL + "/search.php?s=" + encoded).path("artists");
+        if (!artistas.isArray()) {
             return List.of();
         }
 
@@ -52,9 +56,9 @@ public class ArtistaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id externo del artista es obligatorio");
         }
 
-        JsonNode root = consultar(API_URL + "/artist.php?i=" + URLEncoder.encode(id, StandardCharsets.UTF_8));
-        JsonNode artistas = root.get("artists");
-        if (artistas == null || artistas.isNull() || !artistas.isArray() || artistas.isEmpty()) {
+        JsonNode artistas = consultar(API_URL + "/artist.php?i=" + URLEncoder.encode(id, StandardCharsets.UTF_8))
+                .path("artists");
+        if (!artistas.isArray() || artistas.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista externo no encontrado");
         }
         return mapear(artistas.get(0));
@@ -64,6 +68,7 @@ public class ArtistaService {
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                     .GET()
+                    .timeout(TIMEOUT)
                     .header("Accept", "application/json")
                     .build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -75,24 +80,54 @@ public class ArtistaService {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "Error al consultar la API externa de artistas");
             }
-            return objectMapper.readTree(response.body());
+            return jsonMapper.readTree(response.body());
         } catch (ResponseStatusException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "No se pudo consultar la API externa de artistas", e);
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "No se pudo consultar la API externa de artistas", e);
         }
     }
 
-    private ArtistaResponse mapear(JsonNode artista) {
+    // TheAudioDB devuelve todos los valores como texto (tambien los numeros) y null
+    // en los campos que no tiene
+    ArtistaResponse mapear(JsonNode artista) {
+        String biografia = texto(artista, "strBiographyES");
+        if (biografia == null) {
+            biografia = texto(artista, "strBiographyEN");
+        }
         return new ArtistaResponse(
-                artista.path("idArtist").asText(),
-                artista.path("strArtist").asText(),
-                artista.path("strGenre").asText(),
-                artista.path("strArtistThumb").asText(),
-                artista.path("strBiographyEN").asText(),
-                artista.path("intCharted").isInt()
-                        ? artista.path("intCharted").asInt()
-                        : 0);
+                texto(artista, "idArtist"),
+                texto(artista, "strArtist"),
+                texto(artista, "strGenre"),
+                texto(artista, "strArtistThumb"),
+                biografia,
+                texto(artista, "strCountry"),
+                entero(artista, "intCharted"));
+    }
+
+    private static String texto(JsonNode nodo, String campo) {
+        JsonNode valor = nodo.path(campo);
+        if (valor.isNull() || valor.isMissingNode()) {
+            return null;
+        }
+        String texto = valor.asString().trim();
+        return texto.isEmpty() ? null : texto;
+    }
+
+    private static int entero(JsonNode nodo, String campo) {
+        String texto = texto(nodo, campo);
+        if (texto == null) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(texto);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 }

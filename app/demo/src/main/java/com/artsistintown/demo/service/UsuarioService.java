@@ -3,17 +3,22 @@ package com.artsistintown.demo.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.artsistintown.demo.dto.ArtistaResponse;
+import com.artsistintown.demo.dto.ArtistaSeguido;
 import com.artsistintown.demo.dto.UsuarioRequest;
 import com.artsistintown.demo.dto.UsuarioResponse;
 import com.artsistintown.demo.model.Usuario;
+import com.artsistintown.demo.repository.EntradaRepository;
 import com.artsistintown.demo.repository.UsuarioRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -24,11 +29,31 @@ import lombok.RequiredArgsConstructor;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final EntradaRepository entradaRepository;
     private final ArtistaService artistaService;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public Page<UsuarioResponse> listar(Pageable pageable) {
         return usuarioRepository.findAll(pageable).map(UsuarioResponse::from);
+    }
+
+    // buscador del panel de administracion; los filtros vacios no se aplican
+    @Transactional(readOnly = true)
+    public Page<UsuarioResponse> filtrar(String texto, String rol, Pageable pageable) {
+        String t = texto == null || texto.isBlank() ? null : texto.trim();
+        String r = rol == null || rol.isBlank() ? null : rol;
+        return usuarioRepository.filtrar(t, r, pageable).map(UsuarioResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public long contar() {
+        return usuarioRepository.count();
+    }
+
+    @Transactional(readOnly = true)
+    public long contarPorRol(String rol) {
+        return usuarioRepository.countByRol(rol);
     }
 
     @Transactional(readOnly = true)
@@ -38,7 +63,7 @@ public class UsuarioService {
 
     public UsuarioResponse crear(UsuarioRequest req) {
         validarRol(req.rol());
-        if (usuarioRepository.existsByEmail(req.email())) {
+        if (usuarioRepository.existsByEmailIgnoreCase(req.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese email");
         }
         Usuario u = new Usuario();
@@ -46,9 +71,33 @@ public class UsuarioService {
         return UsuarioResponse.from(usuarioRepository.save(u));
     }
 
+    // alta desde el formulario de /registro: cuenta con correo y contraseña
+    public UsuarioResponse registrar(String nombre, String email, String password) {
+        String emailLimpio = email.trim();
+        if (usuarioRepository.existsByEmailIgnoreCase(emailLimpio)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya existe una cuenta con ese correo. Inicia sesión con tu contraseña, Google o GitHub.");
+        }
+        Usuario u = new Usuario();
+        u.setNombreUsuario(nombre.trim());
+        u.setEmail(emailLimpio);
+        u.setRol("Registrado");
+        u.setPassword(passwordEncoder.encode(password));
+        return UsuarioResponse.from(usuarioRepository.save(u));
+    }
+
     // login social: devuelve el usuario con ese email o lo registra si es la primera vez
     public Usuario obtenerOCrear(String email, String nombre) {
-        return usuarioRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
+        return usuarioRepository.findByEmailIgnoreCase(email).map(u -> {
+            // El registro con contraseña no comprueba que el correo sea de quien lo da: alguien
+            // podria registrar el correo de otra persona antes que ella. Google o GitHub si lo
+            // han verificado, asi que se anula esa contraseña para que solo entre su dueño.
+            if (u.getPassword() != null) {
+                u.setPassword(null);
+                return usuarioRepository.save(u);
+            }
+            return u;
+        }).orElseGet(() -> {
             String nombreUsuario = nombre == null || nombre.isBlank() ? email : nombre;
             Usuario u = new Usuario();
             // nombre_usuario es VARCHAR(50)
@@ -62,8 +111,8 @@ public class UsuarioService {
     public UsuarioResponse actualizar(Long id, UsuarioRequest req) {
         validarRol(req.rol());
         Usuario u = buscar(id);
-        // el email es clave unica: no puede coincidir con el de otro usuario
-        if (!u.getEmail().equalsIgnoreCase(req.email()) && usuarioRepository.existsByEmail(req.email())) {
+        // el email es clave unica (y MySQL lo compara sin distinguir mayusculas)
+        if (!u.getEmail().equalsIgnoreCase(req.email()) && usuarioRepository.existsByEmailIgnoreCase(req.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese email");
         }
         aplicar(u, req);
@@ -71,12 +120,20 @@ public class UsuarioService {
     }
 
     public void eliminar(Long id) {
-        usuarioRepository.delete(buscar(id));
+        Usuario u = buscar(id);
+        // entrada.usuario_id es ON DELETE RESTRICT
+        if (entradaRepository.existsByUsuarioUsuarioId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El usuario tiene entradas: cancélalas antes de eliminarlo");
+        }
+        usuarioRepository.delete(u);
     }
 
-    // Favoritos: seguir o dejar de seguir artistas
+    // Favoritos: seguir o dejar de seguir artistas.
+    // SUPPORTS en los que consultan TheAudioDB: no retienen una conexion a la BD
+    // mientras esperan a la API externa
 
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS)
     public List<ArtistaResponse> favoritos(Long id) {
         List<ArtistaResponse> resultado = new ArrayList<>();
         for (String artistaId : buscar(id).getFavoritos()) {
@@ -85,9 +142,22 @@ public class UsuarioService {
         return resultado;
     }
 
+    @Transactional(readOnly = true)
+    public long seguidores(String artistaId) {
+        return usuarioRepository.contarSeguidores(artistaId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ArtistaSeguido> masSeguidos(int cuantos) {
+        return usuarioRepository.masSeguidos(Limit.of(cuantos));
+    }
+
+    @Transactional(propagation = Propagation.SUPPORTS)
     public void seguir(Long id, String artistaId) {
         artistaService.buscarPorId(artistaId);
-        buscar(id).getFavoritos().add(artistaId);
+        Usuario u = buscar(id);
+        u.getFavoritos().add(artistaId);
+        usuarioRepository.save(u);
     }
 
     public void dejarDeSeguir(Long id, String artistaId) {
