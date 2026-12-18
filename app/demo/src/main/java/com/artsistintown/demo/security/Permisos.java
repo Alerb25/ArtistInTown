@@ -43,8 +43,13 @@ public class Permisos {
         return actual.rol().equals(req.rol()) && actual.email().equalsIgnoreCase(req.email());
     }
 
+    // si la entrada no existe responde igual que si fuera de otro (403), para no
+    // revelar que ids existen; el administrador si recibe el 404
     public boolean entrada(Authentication auth, Long entradaId) {
-        return admin(auth) || esElMismo(auth, entradaService.obtener(entradaId).usuarioId());
+        if (admin(auth)) {
+            return true;
+        }
+        return entradaService.propietario(entradaId).map(id -> esElMismo(auth, id)).orElse(false);
     }
 
     // getName() es el usuarioId local (ver LoginSocialService)

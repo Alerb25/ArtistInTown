@@ -17,7 +17,7 @@ public class AuthController {
 
     private final UsuarioService usuarioService;
 
-    // usuario que ha iniciado sesion con Google o GitHub
+    // usuario que ha iniciado sesion (correo y contraseña, Google o GitHub)
     @GetMapping("/me")
     public UsuarioResponse me(Authentication auth) {
         return usuarioService.obtener(Long.valueOf(auth.getName()));

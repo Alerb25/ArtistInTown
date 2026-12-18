@@ -117,7 +117,9 @@ class PermisosTests {
                 .getContent().getFirst().entradaId();
         comoAna(get("/api/entradas/" + deAna), 200);
         comoAna(delete("/api/entradas/" + deAna), 204);
-        comoAna(get("/api/entradas/" + deAna), 404);
+        // una entrada que no existe se trata como ajena: no revela que ids existen
+        comoAna(get("/api/entradas/" + deAna), 403);
+        comoAdmin(get("/api/entradas/" + deAna), 404);
 
         comoAdmin(delete("/api/entradas/" + deLuis), 204);
     }
