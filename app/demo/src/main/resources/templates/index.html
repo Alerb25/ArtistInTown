@@ -1,89 +1,74 @@
-
 <!DOCTYPE html>
-<html lang="es" data-bs-theme="dark">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{fragments :: head('Inicio')}"></head>
 
-    <title>ArtistInTown | Inicio</title>
-
-    <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-</head>
-
-<body class="bg-dark text-white">
+<body>
 
     <!-- Barra de navegación -->
-    <nav class="navbar bg-black border-bottom border-secondary">
-
-        <div class="container d-flex flex-wrap justify-content-between gap-3">
-
-            <a class="navbar-brand text-info fw-bold fs-3" href="index.html">
-                <i class="bi bi-music-note-beamed"></i>
-                ArtistInTown
-            </a>
-
-            <div class="d-flex flex-wrap align-items-center gap-3">
-
-                <a class="text-info text-decoration-none" href="index.html">
-                    Inicio
-                </a>
-
-                <a class="text-white text-decoration-none" href="conciertos.html">
-                    Conciertos
-                </a>
-
-                <a class="text-white text-decoration-none" href="artistas.html">
-                    Artistas
-                </a>
-
-                <a class="btn btn-primary" href="login.html">
-                    Iniciar sesión
-                </a>
-
-            </div>
-
-        </div>
-
-    </nav>
+    <nav th:replace="~{fragments :: navbar('inicio')}"></nav>
 
     <!-- Cabecera principal -->
-    <header class="bg-black py-5">
+    <header class="hero">
 
         <div class="container">
 
-            <div class="row align-items-center g-4">
+            <div class="row align-items-center gy-5">
 
-                <div class="col-md-6">
+                <div class="col-lg-7">
 
-                    <p class="text-info fw-bold">
-                        DESCUBRE · SIGUE · DISFRUTA
-                    </p>
+                    <span class="eyebrow">Descubre · Sigue · Disfruta</span>
 
-                    <h1 class="display-4 fw-bold">
-                        La música se vive en directo.
+                    <h1>
+                        La música se vive<br>
+                        <span class="text-gradient">en directo.</span>
                     </h1>
 
-                    <p class="lead text-body-secondary">
-                        Encuentra conciertos y no te pierdas
-                        a tus artistas favoritos.
+                    <p class="lead">
+                        Encuentra conciertos cerca de ti, sigue a tus artistas favoritos
+                        y consigue tu entrada en un par de clics.
                     </p>
 
-                    <a href="conciertos.html" class="btn btn-primary btn-lg">
-                        Explorar conciertos
-                    </a>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a th:href="@{/conciertos}" class="btn btn-primary btn-lg">
+                            Explorar conciertos
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                        <a th:href="@{/artistas}" class="btn btn-outline-light btn-lg">
+                            Ver artistas
+                        </a>
+                    </div>
 
                 </div>
 
-                <div class="col-md-6">
+                <!-- Ilustración: entrada de concierto -->
+                <div class="col-lg-5 d-none d-md-block" aria-hidden="true">
 
-                    <img src="../static/img/concierto.jpg"
-                         class="img-fluid rounded shadow"
-                         alt="Público disfrutando de un concierto">
+                    <div class="hero-visual">
+
+                        <div class="hero-ticket">
+                            <div class="hero-ticket__inner">
+                                <div>
+                                    <div class="hero-ticket__label">Live · Tour 2027</div>
+                                    <div class="hero-ticket__title mt-2">Tu próximo<br>concierto</div>
+                                </div>
+                                <i class="hero-ticket__icon bi bi-soundwave"></i>
+                                <div class="hero-ticket__stub">
+                                    <span>Entrada general</span>
+                                    <i class="bi bi-qr-code fs-3"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="hero-card-float">
+                            <span class="icon-tile"><i class="bi bi-ticket-perforated"></i></span>
+                            <div>
+                                <strong>Entrada confirmada</strong>
+                                <span>Código único al instante</span>
+                            </div>
+                        </div>
+
+                    </div>
 
                 </div>
 
@@ -94,46 +79,33 @@
     </header>
 
     <!-- Contenido principal -->
-    <main class="container my-5">
+    <main>
 
         <!-- Buscador -->
-        <section class="bg-body-tertiary border rounded p-4 mb-5">
+        <div class="container">
 
-            <h2 class="h4 mb-4">Encuentra tu próximo concierto</h2>
+            <form th:action="@{/conciertos}" method="get" class="search-bar" role="search"
+                  aria-label="Buscar conciertos">
 
-            <form action="conciertos.html" method="get" class="row g-3">
+                <div class="d-flex flex-column flex-md-row gap-2 align-items-md-center">
 
-                <div class="col-md-5">
+                    <div class="input-icon flex-grow-1">
+                        <i class="bi bi-mic"></i>
+                        <label for="artista" class="visually-hidden">Artista</label>
+                        <input type="text" class="form-control" id="artista" name="artista"
+                               placeholder="¿A quién quieres ver?">
+                    </div>
 
-                    <label for="artista" class="form-label">
-                        Artista
-                    </label>
+                    <span class="divider d-none d-md-block"></span>
 
-                    <input type="text"
-                           class="form-control"
-                           id="artista"
-                           name="artista"
-                           placeholder="Nombre del artista">
+                    <div class="input-icon flex-grow-1">
+                        <i class="bi bi-geo-alt"></i>
+                        <label for="ciudad" class="visually-hidden">Ciudad</label>
+                        <input type="text" class="form-control" id="ciudad" name="ciudad"
+                               placeholder="¿En qué ciudad?">
+                    </div>
 
-                </div>
-
-                <div class="col-md-5">
-
-                    <label for="ciudad" class="form-label">
-                        Ciudad
-                    </label>
-
-                    <input type="text"
-                           class="form-control"
-                           id="ciudad"
-                           name="ciudad"
-                           placeholder="¿Dónde quieres ir?">
-
-                </div>
-
-                <div class="col-md-2 d-flex align-items-end">
-
-                    <button type="submit" class="btn btn-primary w-100">
+                    <button type="submit" class="btn btn-primary px-4">
                         <i class="bi bi-search"></i>
                         Buscar
                     </button>
@@ -142,144 +114,64 @@
 
             </form>
 
-        </section>
+        </div>
 
         <!-- Próximos conciertos -->
-        <section class="my-5">
+        <section class="section container mt-4">
 
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="section-head">
+                <div>
+                    <span class="eyebrow">Agenda</span>
+                    <h2>Próximos conciertos</h2>
+                </div>
+                <a th:href="@{/conciertos}" class="link-arrow">Ver todos <i class="bi bi-arrow-right"></i></a>
+            </div>
 
-                <h2 class="fw-bold">Próximos conciertos</h2>
+            <div th:if="${#lists.isEmpty(conciertos)}" class="empty-state">
+                <i class="bi bi-calendar-x"></i>
+                Todavía no hay conciertos programados.
+            </div>
 
-                <a href="conciertos.html" class="text-info text-decoration-none">
-                    Ver todos
-                </a>
+            <div class="row g-4">
+                <div class="col-12 col-md-6 col-lg-4" th:each="c : ${conciertos}">
+                    <article th:replace="~{fragments :: tarjetaConcierto(${c})}"></article>
+                </div>
+            </div>
 
+        </section>
+
+        <!-- Artistas con más conciertos próximos -->
+        <section class="section container">
+
+            <div class="section-head">
+                <div>
+                    <span class="eyebrow">De gira</span>
+                    <h2>Artistas en gira</h2>
+                </div>
+                <a th:href="@{/artistas}" class="link-arrow">Ver todos <i class="bi bi-arrow-right"></i></a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(artistas)}" class="empty-state">
+                <i class="bi bi-mic"></i>
+                Todavía no hay artistas con conciertos programados.
             </div>
 
             <div class="row g-4">
 
-                <!-- Concierto de Aitana -->
-                <div class="col-12 col-md-6 col-lg-4">
+                <div class="col-12 col-sm-6 col-lg-4" th:each="a : ${artistas}">
 
-                    <article class="card h-100 shadow">
+                    <article class="artist-card">
 
-                        <div class="ratio ratio-16x9">
+                        <div th:replace="~{fragments :: avatarArtista(${a.nombreArtista}, null, 'artist-avatar--sm')}"></div>
 
-                            <img src="../static/img/aitana.jpg"
-                                 class="card-img-top object-fit-cover"
-                                 alt="Aitana">
+                        <h3 class="artist-card__name">
+                            <a th:href="@{/artistas/{id}(id=${a.artistaId})}" th:text="${a.nombreArtista}">Artista</a>
+                        </h3>
 
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="card-title h4 fw-bold">Aitana</h3>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-geo-alt text-info"></i>
-                                Madrid
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event text-info"></i>
-                                12 de junio
-                            </p>
-
-                            <p class="text-info fs-5 fw-bold">
-                                Desde 45 €
-                            </p>
-
-                            <a href="concierto-detalle.html?id=1"
-                               class="btn btn-outline-info w-100">
-                                Ver concierto
-                            </a>
-
-                        </div>
-
-                    </article>
-
-                </div>
-
-                <!-- Concierto de Quevedo -->
-                <div class="col-12 col-md-6 col-lg-4">
-
-                    <article class="card h-100 shadow">
-
-                        <div class="ratio ratio-16x9">
-
-                            <img src="../static/img/quevedo.jpg"
-                                 class="card-img-top object-fit-cover"
-                                 alt="Quevedo">
-
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="card-title h4 fw-bold">Quevedo</h3>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-geo-alt text-info"></i>
-                                Barcelona
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event text-info"></i>
-                                20 de julio
-                            </p>
-
-                            <p class="text-info fs-5 fw-bold">
-                                Desde 50 €
-                            </p>
-
-                            <a href="concierto-detalle.html?id=2"
-                               class="btn btn-outline-info w-100">
-                                Ver concierto
-                            </a>
-
-                        </div>
-
-                    </article>
-
-                </div>
-
-                <!-- Concierto de Dua Lipa -->
-                <div class="col-12 col-md-6 col-lg-4">
-
-                    <article class="card h-100 shadow">
-
-                        <div class="ratio ratio-16x9">
-
-                            <img src="../static/img/dualipa.jpg"
-                                 class="card-img-top object-fit-cover"
-                                 alt="Dua Lipa">
-
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="card-title h4 fw-bold">Dua Lipa</h3>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-geo-alt text-info"></i>
-                                Valencia
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event text-info"></i>
-                                25 de julio
-                            </p>
-
-                            <p class="text-info fs-5 fw-bold">
-                                Desde 65 €
-                            </p>
-
-                            <a href="concierto-detalle.html?id=3"
-                               class="btn btn-outline-info w-100">
-                                Ver concierto
-                            </a>
-
-                        </div>
+                        <p class="artist-card__meta"
+                           th:text="${a.conciertos == 1} ? '1 concierto próximo' : ${a.conciertos + ' conciertos próximos'}">
+                            2 conciertos próximos
+                        </p>
 
                     </article>
 
@@ -289,87 +181,19 @@
 
         </section>
 
-        <!-- Artistas populares -->
-        <section class="my-5">
+        <!-- Llamada a la acción -->
+        <section class="container section" th:if="${usuarioActual == null}">
 
-            <div class="d-flex justify-content-between align-items-center mb-4">
-
-                <h2 class="fw-bold">Artistas populares</h2>
-
-                <a href="artistas.html" class="text-info text-decoration-none">
-                    Ver todos
-                </a>
-
-            </div>
-
-            <div class="row g-4 text-center">
-
-                <!-- Rosalía -->
-                <div class="col-6 col-md-4">
-
-                    <a href="artista-detalle.html?id=1"
-                       class="text-white text-decoration-none">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/rosalia.jpg"
-                                 class="rounded-circle object-fit-cover border border-secondary"
-                                 alt="Rosalía">
-
-                        </div>
-
-                        <h3 class="h5 fw-bold mt-3">Rosalía</h3>
-
-                        <p class="text-body-secondary">Pop</p>
-
-                    </a>
-
+            <div class="panel text-center position-relative overflow-hidden py-5">
+                <span class="eyebrow">Únete gratis</span>
+                <h2 class="mb-3">No te pierdas ni un solo concierto</h2>
+                <p class="lead mx-auto mb-4" style="max-width: 40ch">
+                    Crea tu cuenta para seguir artistas y guardar tus entradas en un solo lugar.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-3">
+                    <a th:href="@{/registro}" class="btn btn-primary btn-lg">Crear cuenta</a>
+                    <a th:href="@{/login}" class="btn btn-outline-light btn-lg">Ya tengo cuenta</a>
                 </div>
-
-                <!-- Bad Bunny -->
-                <div class="col-6 col-md-4">
-
-                    <a href="artista-detalle.html?id=2"
-                       class="text-white text-decoration-none">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/badbunny.jpg"
-                                 class="rounded-circle object-fit-cover border border-secondary"
-                                 alt="Bad Bunny">
-
-                        </div>
-
-                        <h3 class="h5 fw-bold mt-3">Bad Bunny</h3>
-
-                        <p class="text-body-secondary">Reguetón</p>
-
-                    </a>
-
-                </div>
-
-                <!-- Billie Eilish -->
-                <div class="col-6 col-md-4">
-
-                    <a href="artista-detalle.html?id=3"
-                       class="text-white text-decoration-none">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/billie.jpg"
-                                 class="rounded-circle object-fit-cover border border-secondary"
-                                 alt="Billie Eilish">
-
-                        </div>
-
-                        <h3 class="h5 fw-bold mt-3">Billie Eilish</h3>
-
-                        <p class="text-body-secondary">Pop alternativo</p>
-
-                    </a>
-
-                </div>
-
             </div>
 
         </section>
@@ -377,39 +201,7 @@
     </main>
 
     <!-- Pie de página -->
-    <footer class="bg-black border-top border-secondary text-center py-4 mt-5">
-
-        <div class="container">
-
-            <h4 class="text-info fw-bold">ArtistInTown</h4>
-
-            <p class="text-body-secondary">
-                Tu música, tus artistas, tus conciertos.
-            </p>
-
-            <div class="d-flex flex-wrap justify-content-center gap-4 mb-3">
-
-                <a href="index.html" class="text-white text-decoration-none">
-                    Inicio
-                </a>
-
-                <a href="conciertos.html" class="text-white text-decoration-none">
-                    Conciertos
-                </a>
-
-                <a href="artistas.html" class="text-white text-decoration-none">
-                    Artistas
-                </a>
-
-            </div>
-
-            <small class="text-body-secondary">
-                &copy; 2026 ArtistInTown | Proyecto grupal 2º DAW
-            </small>
-
-        </div>
-
-    </footer>
+    <footer th:replace="~{fragments :: pie}"></footer>
 
 </body>
 

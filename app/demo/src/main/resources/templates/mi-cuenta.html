@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
+<head th:replace="~{fragments :: head('Mi cuenta')}"></head>
+
+<body>
+
+    <!-- Barra de navegación -->
+    <nav th:replace="~{fragments :: navbar('cuenta')}"></nav>
+
+    <!-- Cabecera -->
+    <header class="page-header">
+        <div class="container d-flex flex-wrap align-items-center gap-4">
+            <span th:if="${usuarioActual != null}" class="avatar avatar--lg"
+                  th:text="${#strings.isEmpty(usuarioActual.nombreUsuario)} ? '?' : ${#strings.substring(usuarioActual.nombreUsuario, 0, 1)}">U</span>
+            <div>
+                <span class="eyebrow mb-1">Mi cuenta</span>
+                <h1 class="mb-1" th:text="${usuarioActual != null} ? ${'Hola, ' + usuarioActual.nombreUsuario} : 'Mi cuenta'">Hola</h1>
+                <p class="lead" th:if="${usuarioActual != null}" th:text="${usuarioActual.email}">correo@ejemplo.com</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="container">
+
+        <div th:replace="~{fragments :: alertas}"></div>
+
+        <!-- Mis entradas -->
+        <section class="panel mb-4">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 class="panel-title mb-0"><i class="bi bi-ticket-perforated"></i> Mis entradas</h2>
+                <span class="text-body-secondary small" th:unless="${#lists.isEmpty(entradas)}"
+                      th:text="${#lists.size(entradas) == 1} ? '1 entrada' : ${#lists.size(entradas) + ' entradas'}">0 entradas</span>
+            </div>
+
+            <div th:if="${#lists.isEmpty(entradas)}" class="empty-state">
+                <i class="bi bi-ticket-perforated"></i>
+                Todavía no tienes entradas.
+                <div class="mt-3"><a th:href="@{/conciertos}" class="btn btn-primary btn-sm">Buscar conciertos</a></div>
+            </div>
+
+            <div class="table-responsive" th:unless="${#lists.isEmpty(entradas)}">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Concierto</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Lugar</th>
+                            <th scope="col">Código</th>
+                            <th scope="col" class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr th:each="e : ${entradas}">
+
+                            <td>
+                                <a th:href="@{/conciertos/{id}(id=${e.conciertoId})}" th:text="${e.nombreArtista}">Artista</a>
+                            </td>
+
+                            <td class="text-nowrap" th:text="${#temporals.format(e.fecha, 'd MMM yyyy')}">1 ene 2027</td>
+
+                            <td>
+                                <span th:text="${e.recinto}">Recinto</span>
+                                <span class="d-block small text-body-secondary" th:text="${e.ciudad}">Ciudad</span>
+                            </td>
+
+                            <td><code class="small text-body-secondary" th:text="${e.codigoEntrada}">código</code></td>
+
+                            <td class="text-end">
+                                <form th:action="@{/entradas/{id}/cancelar(id=${e.entradaId})}" method="post" class="m-0 d-inline-block"
+                                      onsubmit="return confirm('¿Seguro que quieres cancelar esta entrada?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-x-circle"></i>
+                                        Cancelar
+                                    </button>
+                                </form>
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Artistas que sigo -->
+        <section class="panel">
+
+            <h2 class="panel-title"><i class="bi bi-heart"></i> Artistas que sigo</h2>
+
+            <div th:if="${#lists.isEmpty(favoritos)}" class="empty-state">
+                <i class="bi bi-heart"></i>
+                Todavía no sigues a ningún artista.
+                <div class="mt-3"><a th:href="@{/artistas}" class="btn btn-primary btn-sm">Descubrir artistas</a></div>
+            </div>
+
+            <div class="row g-3" th:unless="${#lists.isEmpty(favoritos)}">
+
+                <div class="col-6 col-sm-4 col-lg-3 col-xl-2" th:each="a : ${favoritos}">
+
+                    <a th:href="@{/artistas/{id}(id=${a.artistaId})}"
+                       class="fav-link">
+                        <div th:replace="~{fragments :: avatarArtista(${a.nombreArtista}, ${a.foto}, 'artist-avatar--sm')}"></div>
+                        <span class="fav-link__name" th:text="${a.nombreArtista}">Artista</span>
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: pie}"></footer>
+
+</body>
+
+</html>

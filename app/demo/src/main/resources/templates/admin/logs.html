@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
+<head th:replace="~{fragments :: head('Registro de actividad')}"></head>
+
+<body>
+
+    <!-- Barra de navegación -->
+    <nav th:replace="~{fragments :: adminNavbar}"></nav>
+
+    <!-- Contenido principal -->
+    <main class="container-fluid admin-shell px-3 px-md-4">
+
+        <div class="row g-4">
+
+            <!-- Menú lateral -->
+            <aside th:replace="~{fragments :: adminSidebar('logs')}"></aside>
+
+            <div class="col-12 col-md-8 col-lg-9 col-xl-10 admin-content">
+
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+
+                    <div>
+                        <h1 class="admin-title">Registro de actividad</h1>
+                        <p class="lead admin-subtitle mb-0">
+                            Acciones de administración: gestión de usuarios, conciertos y entradas.
+                        </p>
+                    </div>
+
+                    <!-- Exportan todos los registros que cumplen el filtro actual -->
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/admin/logs/csv(accion=${accion},busqueda=${busqueda})}"
+                           class="btn btn-outline-info" title="Exportar los registros filtrados a CSV">
+                            <i class="bi bi-filetype-csv"></i>
+                            Exportar CSV
+                        </a>
+                        <a th:href="@{/admin/logs/pdf(accion=${accion},busqueda=${busqueda})}"
+                           class="btn btn-outline-info" title="Exportar los registros filtrados a PDF">
+                            <i class="bi bi-filetype-pdf"></i>
+                            Exportar PDF
+                        </a>
+                    </div>
+
+                </div>
+
+                <!-- Filtros -->
+                <section class="panel mb-4">
+
+                    <form th:action="@{/admin/logs}" method="get" class="row g-3 align-items-end">
+
+                        <div class="col-12 col-lg-6">
+                            <label for="busqueda" class="form-label">Administrador o detalle</label>
+                            <div class="input-icon">
+                                <i class="bi bi-search"></i>
+                                <input type="text" class="form-control" id="busqueda" name="busqueda"
+                                       th:value="${busqueda}" placeholder="Buscar en el registro">
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-lg-3">
+                            <label for="accion" class="form-label">Acción</label>
+                            <select class="form-select" id="accion" name="accion">
+                                <option value="">Todas las acciones</option>
+                                <option th:each="a : ${acciones}" th:value="${a.name()}" th:text="${a.etiqueta}"
+                                        th:selected="${a == accion}">Acción</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-lg-3 d-flex gap-2">
+                            <a th:href="@{/admin/logs}" class="btn btn-ghost" title="Limpiar filtros">Limpiar</a>
+                            <button type="submit" class="btn btn-primary flex-grow-1">Filtrar</button>
+                        </div>
+
+                    </form>
+
+                </section>
+
+                <!-- Listado -->
+                <section class="panel mb-4">
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+
+                        <h2 class="panel-title mb-0">
+                            <i class="bi bi-journal-text"></i>
+                            Actividad reciente
+                        </h2>
+
+                        <span class="text-body-secondary"
+                              th:text="${pagina.totalElements == 1} ? '1 registro' : ${pagina.totalElements + ' registros'}">
+                            0 registros
+                        </span>
+
+                    </div>
+
+                    <p th:if="${pagina.empty}" class="empty-state mb-0">
+                        No hay actividad que coincida con el filtro.
+                    </p>
+
+                    <div class="table-responsive" th:unless="${pagina.empty}">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col">Administrador</th>
+                                    <th scope="col">Acción</th>
+                                    <th scope="col">Detalle</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="l : ${pagina.content}">
+
+                                    <td class="text-nowrap text-body-secondary"
+                                        th:text="${#temporals.format(l.fecha, 'dd/MM/yyyy HH:mm:ss')}">01/01/2027 12:00:00</td>
+
+                                    <td>
+                                        <span class="fw-semibold" th:text="${l.nombreAdmin}">Administrador</span>
+                                        <span class="text-body-secondary small" th:text="${'#' + l.adminId}">#1</span>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge text-nowrap" th:text="${l.accion.etiqueta}"
+                                              th:classappend="${#strings.endsWith(l.accion.name(), 'CREADO') or #strings.endsWith(l.accion.name(), 'CREADA')} ? 'text-bg-success'
+                                                            : (${#strings.endsWith(l.accion.name(), 'EDITADO')} ? 'text-bg-info' : 'text-bg-danger')">
+                                            Acción
+                                        </span>
+                                    </td>
+
+                                    <td th:text="${l.detalle}">Detalle</td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- Paginación -->
+                    <nav th:if="${pagina.totalPages > 1}" aria-label="Paginación del registro">
+
+                        <ul class="pagination justify-content-center flex-wrap mb-0">
+
+                            <li class="page-item" th:classappend="${pagina.first} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/admin/logs(accion=${accion},busqueda=${busqueda},page=${pagina.number - 1})}">Anterior</a>
+                            </li>
+
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+                                th:classappend="${i == pagina.number} ? 'active'">
+                                <a class="page-link" th:text="${i + 1}"
+                                   th:href="@{/admin/logs(accion=${accion},busqueda=${busqueda},page=${i})}">1</a>
+                            </li>
+
+                            <li class="page-item" th:classappend="${pagina.last} ? 'disabled'">
+                                <a class="page-link"
+                                   th:href="@{/admin/logs(accion=${accion},busqueda=${busqueda},page=${pagina.number + 1})}">Siguiente</a>
+                            </li>
+
+                        </ul>
+
+                    </nav>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: adminFooter}"></footer>
+
+</body>
+
+</html>

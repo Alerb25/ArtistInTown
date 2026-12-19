@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
+<head th:replace="~{fragments :: head(${conciertoId == null} ? 'Nuevo concierto' : 'Editar concierto')}"></head>
+
+<body>
+
+    <!-- Barra de navegación -->
+    <nav th:replace="~{fragments :: adminNavbar}"></nav>
+
+    <!-- Contenido principal -->
+    <main class="container-fluid admin-shell px-3 px-md-4">
+
+        <div class="row g-4">
+
+            <!-- Menú lateral -->
+            <aside th:replace="~{fragments :: adminSidebar('conciertos')}"></aside>
+
+            <div class="col-12 col-md-8 col-lg-8 col-xl-7 admin-content">
+
+                <a th:href="@{/admin/conciertos}" class="link-back mb-3 d-inline-flex">
+                    <i class="bi bi-arrow-left"></i>
+                    Volver a conciertos
+                </a>
+
+                <h1 class="admin-title d-block mb-4" th:text="${conciertoId == null} ? 'Nuevo concierto' : 'Editar concierto'">
+                    Nuevo concierto
+                </h1>
+
+                <div th:replace="~{fragments :: alertas}"></div>
+
+                <!-- Buscar el artista en TheAudioDB para obtener su id -->
+                <section class="panel mb-4">
+
+                    <h2 class="panel-title">
+                        <i class="bi bi-search"></i>
+                        Buscar artista
+                    </h2>
+
+                    <form th:action="${conciertoId == null} ? @{/admin/conciertos/nuevo} : @{/admin/conciertos/{id}/editar(id=${conciertoId})}"
+                          method="get" class="d-flex gap-2">
+                        <input type="text" class="form-control" name="buscar" th:value="${buscar}"
+                               placeholder="Nombre del artista en TheAudioDB" required>
+                        <button type="submit" class="btn btn-outline-info">Buscar</button>
+                    </form>
+
+                    <p th:if="${resultados != null and #lists.isEmpty(resultados)}" class="text-body-secondary mt-3 mb-0">
+                        No se ha encontrado ningún artista con ese nombre.
+                    </p>
+
+                    <ul th:if="${resultados != null and !#lists.isEmpty(resultados)}" class="list-group mt-3">
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            th:each="a : ${resultados}">
+                            <span>
+                                <strong th:text="${a.nombreArtista}">Artista</strong>
+                                <span class="text-body-secondary" th:if="${a.generoMusica != null}"
+                                      th:text="${' · ' + a.generoMusica}">· Pop</span>
+                                <span class="text-body-secondary small" th:text="${' (id ' + a.artistaId + ')'}">(id 1)</span>
+                            </span>
+                            <a class="btn btn-sm btn-primary"
+                               th:href="${conciertoId == null} ? @{/admin/conciertos/nuevo(artistaId=${a.artistaId})} : @{/admin/conciertos/{id}/editar(id=${conciertoId},artistaId=${a.artistaId})}">
+                                Elegir
+                            </a>
+                        </li>
+                    </ul>
+
+                    <p class="form-text mt-3 mb-0">
+                        Al elegir un artista se vuelve a cargar el formulario: hazlo antes de rellenar el resto de campos.
+                    </p>
+
+                </section>
+
+                <!-- Datos del concierto -->
+                <section class="panel mb-4">
+
+                    <form th:action="${conciertoId == null} ? @{/admin/conciertos} : @{/admin/conciertos/{id}(id=${conciertoId})}"
+                          th:object="${form}" method="post">
+
+                        <div class="mb-3">
+                            <label for="artistaId" class="form-label">Id del artista en TheAudioDB</label>
+                            <input type="text" class="form-control" id="artistaId" th:field="*{artistaId}"
+                                   th:classappend="${#fields.hasErrors('artistaId')} ? 'is-invalid'"
+                                   maxlength="50" required>
+                            <div class="invalid-feedback" th:errors="*{artistaId}">Error</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+
+                            <div class="col-md-6">
+                                <label for="fecha" class="form-label">Fecha</label>
+                                <input type="date" class="form-control" id="fecha" th:field="*{fecha}"
+                                       th:classappend="${#fields.hasErrors('fecha')} ? 'is-invalid'" required>
+                                <div class="invalid-feedback" th:errors="*{fecha}">Error</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="precio" class="form-label">Precio (€)</label>
+                                <input type="number" class="form-control" id="precio" th:field="*{precio}"
+                                       th:classappend="${#fields.hasErrors('precio')} ? 'is-invalid'"
+                                       min="0" max="999999.99" step="0.01" required>
+                                <div class="invalid-feedback" th:errors="*{precio}">Error</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="ciudad" class="form-label">Ciudad</label>
+                                <input type="text" class="form-control" id="ciudad" th:field="*{ciudad}"
+                                       th:classappend="${#fields.hasErrors('ciudad')} ? 'is-invalid'"
+                                       maxlength="50" required>
+                                <div class="invalid-feedback" th:errors="*{ciudad}">Error</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="recinto" class="form-label">Recinto</label>
+                                <input type="text" class="form-control" id="recinto" th:field="*{recinto}"
+                                       th:classappend="${#fields.hasErrors('recinto')} ? 'is-invalid'"
+                                       maxlength="100" required>
+                                <div class="invalid-feedback" th:errors="*{recinto}">Error</div>
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i>
+                                Guardar
+                            </button>
+                            <a th:href="@{/admin/conciertos}" class="btn btn-ghost">Cancelar</a>
+                        </div>
+
+                    </form>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: adminFooter}"></footer>
+
+</body>
+
+</html>

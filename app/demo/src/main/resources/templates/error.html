@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
+<head th:replace="~{fragments :: head('Error')}"></head>
+
+<body>
+
+    <!-- Barra de navegación -->
+    <nav th:replace="~{fragments :: navbar('')}"></nav>
+
+    <main class="auth-wrap text-center">
+
+        <div class="container">
+
+            <p class="text-gradient fw-bold mb-2"
+               style="font-family: var(--ait-font-display); font-size: clamp(5rem, 3rem + 8vw, 8rem); line-height: 1; letter-spacing: -0.05em"
+               th:text="${status}">500</p>
+
+            <h1 class="h2 mb-3" th:switch="${status}">
+                <span th:case="404">Página no encontrada</span>
+                <span th:case="403">No tienes permiso para ver esta página</span>
+                <span th:case="502">El servicio de artistas no responde</span>
+                <span th:case="*">Algo ha ido mal</span>
+            </h1>
+
+            <p class="lead mx-auto mb-4" style="max-width: 40ch">
+                Parece que esta canción no está en el setlist. Vuelve al inicio y sigue explorando.
+            </p>
+
+            <a th:href="@{/}" class="btn btn-primary">
+                <i class="bi bi-arrow-left"></i>
+                Volver al inicio
+            </a>
+
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: pie}"></footer>
+
+</body>
+
+</html>

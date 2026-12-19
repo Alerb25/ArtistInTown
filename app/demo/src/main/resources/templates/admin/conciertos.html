@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
+<head th:replace="~{fragments :: head('Gestión de conciertos')}"></head>
+
+<body>
+
+    <!-- Barra de navegación -->
+    <nav th:replace="~{fragments :: adminNavbar}"></nav>
+
+    <!-- Contenido principal -->
+    <main class="container-fluid admin-shell px-3 px-md-4">
+
+        <div class="row g-4">
+
+            <!-- Menú lateral -->
+            <aside th:replace="~{fragments :: adminSidebar('conciertos')}"></aside>
+
+            <div class="col-12 col-md-8 col-lg-9 col-xl-10 admin-content">
+
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+
+                    <div>
+                        <h1 class="admin-title">Gestión de conciertos</h1>
+                        <p class="lead admin-subtitle mb-0">
+                            Todos los conciertos, del más reciente al más antiguo.
+                        </p>
+                    </div>
+
+                    <a th:href="@{/admin/conciertos/nuevo}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg"></i>
+                        Nuevo concierto
+                    </a>
+
+                </div>
+
+                <div>
+                    <div th:replace="~{fragments :: alertas}"></div>
+                </div>
+
+                <section class="panel mb-4">
+
+                    <p th:if="${pagina.empty}" class="empty-state mb-0">
+                        Todavía no hay conciertos.
+                    </p>
+
+                    <div class="table-responsive" th:unless="${pagina.empty}">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">Artista</th>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col">Lugar</th>
+                                    <th scope="col">Precio</th>
+                                    <th scope="col">Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="c : ${pagina.content}">
+
+                                    <td th:text="${c.conciertoId}">1</td>
+
+                                    <td>
+                                        <a th:href="@{/conciertos/{id}(id=${c.conciertoId})}" 
+                                           th:text="${c.nombreArtista}">Artista</a>
+                                    </td>
+
+                                    <td th:text="${#temporals.format(c.fecha, 'dd/MM/yyyy')}">01/01/2027</td>
+
+                                    <td th:text="${c.recinto + ', ' + c.ciudad}">Recinto, Ciudad</td>
+
+                                    <td th:text="${#numbers.formatDecimal(c.precio, 1, 'POINT', 2, 'COMMA') + ' €'}">45,00 €</td>
+
+                                    <td>
+
+                                        <div class="d-flex gap-2">
+
+                                            <a th:href="@{/admin/conciertos/{id}/editar(id=${c.conciertoId})}"
+                                               class="btn btn-outline-info btn-sm">
+                                                <i class="bi bi-pencil"></i>
+                                                Editar
+                                            </a>
+
+                                            <form th:action="@{/admin/conciertos/{id}/eliminar(id=${c.conciertoId})}"
+                                                  method="post" class="m-0"
+                                                  onsubmit="return confirm('¿Seguro que quieres eliminar este concierto?')">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    <i class="bi bi-trash"></i>
+                                                    Eliminar
+                                                </button>
+                                            </form>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- Paginación -->
+                    <nav th:if="${pagina.totalPages > 1}" aria-label="Paginación de conciertos">
+
+                        <ul class="pagination justify-content-center flex-wrap mb-0">
+
+                            <li class="page-item" th:classappend="${pagina.first} ? 'disabled'">
+                                <a class="page-link" th:href="@{/admin/conciertos(page=${pagina.number - 1})}">Anterior</a>
+                            </li>
+
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+                                th:classappend="${i == pagina.number} ? 'active'">
+                                <a class="page-link" th:text="${i + 1}" th:href="@{/admin/conciertos(page=${i})}">1</a>
+                            </li>
+
+                            <li class="page-item" th:classappend="${pagina.last} ? 'disabled'">
+                                <a class="page-link" th:href="@{/admin/conciertos(page=${pagina.number + 1})}">Siguiente</a>
+                            </li>
+
+                        </ul>
+
+                    </nav>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: adminFooter}"></footer>
+
+</body>
+
+</html>

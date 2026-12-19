@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
+
+<head th:replace="~{fragments :: head('Crear cuenta')}"></head>
+
+<body>
+
+    <!-- Barra de navegación -->
+    <nav th:replace="~{fragments :: navbar('login')}"></nav>
+
+    <!-- Contenido principal -->
+    <main class="auth-wrap">
+
+        <div class="container">
+
+            <!-- Tarjeta de registro -->
+            <section class="auth-card">
+
+                <!-- Cabecera -->
+                <div class="text-center mb-4">
+                    <span class="icon-tile mb-3"><i class="bi bi-person-plus"></i></span>
+                    <h1>Crea tu cuenta</h1>
+                    <p class="text-body-secondary mb-0">Sigue artistas y guarda tus entradas en un solo lugar.</p>
+                </div>
+
+                <div th:replace="~{fragments :: alertas}"></div>
+
+                <form th:action="@{/registro}" th:object="${form}" method="post">
+
+                    <div class="mb-3">
+                        <label for="nombreUsuario" class="form-label">Nombre</label>
+                        <input type="text" class="form-control" id="nombreUsuario" th:field="*{nombreUsuario}"
+                               th:classappend="${#fields.hasErrors('nombreUsuario')} ? 'is-invalid'"
+                               autocomplete="name" maxlength="50" required autofocus>
+                        <div class="invalid-feedback" th:errors="*{nombreUsuario}">Error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Correo electrónico</label>
+                        <input type="email" class="form-control" id="email" th:field="*{email}" placeholder="tu@correo.com"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                               autocomplete="username" maxlength="100" required>
+                        <div class="invalid-feedback" th:errors="*{email}">Error</div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-sm-6">
+                            <label for="password" class="form-label">Contraseña</label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                                   autocomplete="new-password" minlength="8" maxlength="72" required>
+                            <div class="invalid-feedback" th:errors="*{password}">Error</div>
+                        </div>
+
+                        <div class="col-sm-6">
+                            <label for="confirmacion" class="form-label">Repítela</label>
+                            <input type="password" class="form-control" id="confirmacion" name="confirmacion"
+                                   th:classappend="${#fields.hasErrors('confirmacionValida')} ? 'is-invalid'"
+                                   autocomplete="new-password" maxlength="72" required>
+                            <div class="invalid-feedback" th:errors="*{confirmacionValida}">Error</div>
+                        </div>
+
+                        <div class="col-12 mt-2">
+                            <div class="form-text mt-0">Mínimo 8 caracteres.</div>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        Crear cuenta
+                    </button>
+
+                </form>
+
+                <p class="text-center text-body-secondary small mt-4 mb-0">
+                    ¿Ya tienes cuenta?
+                    <a th:href="@{/login}" class="fw-semibold">Inicia sesión</a>
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: pie}"></footer>
+
+</body>
+
+</html>

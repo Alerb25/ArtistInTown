@@ -1,510 +1,219 @@
-
 <!DOCTYPE html>
-<html lang="es" data-bs-theme="dark">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" data-bs-theme="dark">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{fragments :: head('Artistas')}"></head>
 
-    <title>ArtistInTown | Artistas</title>
-
-    <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Bootstrap Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-</head>
-
-<body class="bg-dark text-white">
+<body>
 
     <!-- Barra de navegación -->
-    <nav class="navbar bg-black border-bottom border-secondary">
+    <nav th:replace="~{fragments :: navbar('artistas')}"></nav>
 
-        <div class="container d-flex flex-wrap justify-content-between gap-3">
-
-            <a class="navbar-brand text-info fw-bold fs-3" href="index.html">
-                <i class="bi bi-music-note-beamed"></i>
-                ArtistInTown
-            </a>
-
-            <div class="d-flex flex-wrap align-items-center gap-3">
-
-                <a class="text-white text-decoration-none" href="index.html">
-                    Inicio
-                </a>
-
-                <a class="text-white text-decoration-none" href="conciertos.html">
-                    Conciertos
-                </a>
-
-                <a class="text-info text-decoration-none" href="artistas.html">
-                    Artistas
-                </a>
-
-                <a class="btn btn-primary" href="login.html">
-                    Iniciar sesión
-                </a>
-
-            </div>
-
+    <!-- Cabecera -->
+    <header class="page-header">
+        <div class="container">
+            <span class="eyebrow">Artistas</span>
+            <h1>Descubre artistas</h1>
+            <p class="lead">Busca a cualquier artista y síguelo para no perderte sus conciertos.</p>
         </div>
-
-    </nav>
+    </header>
 
     <!-- Contenido principal -->
-    <main class="container my-5">
+    <main class="container">
 
-        <h1 class="fw-bold">Descubre artistas</h1>
+        <div th:replace="~{fragments :: alertas}"></div>
 
-        <p class="lead text-body-secondary">
-            Encuentra y sigue a tus artistas favoritos.
-        </p>
+        <!-- Buscador: mientras se escribe filtra el catálogo; al enviar busca también en TheAudioDB -->
+        <form th:action="@{/artistas}" method="get" class="search-bar" role="search" aria-label="Buscar artistas"
+              id="buscador-artistas" th:data-resultados-url="@{/artistas/resultados}">
 
-        <!-- Filtros de búsqueda -->
-        <section class="bg-body-tertiary border rounded p-4 my-4">
+            <div class="d-flex flex-column flex-md-row gap-2 align-items-md-center">
 
-            <h2 class="h4 fw-bold mb-4">
-                Buscar artistas
-            </h2>
-
-            <form action="artistas.html" method="get">
-
-                <div class="row g-3">
-
-                    <!-- Nombre del artista -->
-                    <div class="col-md-5">
-
-                        <label for="nombre" class="form-label">
-                            Nombre del artista
-                        </label>
-
-                        <input type="text"
-                               class="form-control"
-                               id="nombre"
-                               name="nombre"
-                               placeholder="Buscar artista">
-
-                    </div>
-
-                    <!-- Género musical -->
-                    <div class="col-md-4">
-
-                        <label for="genero" class="form-label">
-                            Género musical
-                        </label>
-
-                        <select class="form-select" id="genero" name="genero">
-
-                            <option value="">Todos los géneros</option>
-                            <option value="pop">Pop</option>
-                            <option value="rock">Rock</option>
-                            <option value="regueton">Reguetón</option>
-                            <option value="rap">Rap</option>
-                            <option value="indie">Indie</option>
-                            <option value="electronica">Electrónica</option>
-                            <option value="popAlternativo">Pop alternativo</option>
-
-                        </select>
-
-                    </div>
-
-                    <!-- Ordenación -->
-                    <div class="col-md-3">
-
-                        <label for="orden" class="form-label">
-                            Ordenar por
-                        </label>
-
-                        <select class="form-select" id="orden" name="orden">
-
-                            <option value="popularidad">Popularidad</option>
-                            <option value="nombreAsc">Nombre A-Z</option>
-                            <option value="nombreDesc">Nombre Z-A</option>
-
-                        </select>
-
-                    </div>
-
+                <div class="input-icon flex-grow-1">
+                    <i class="bi bi-search"></i>
+                    <label for="nombre" class="visually-hidden">Nombre del artista</label>
+                    <input type="search" class="form-control" id="nombre" name="nombre" th:value="${nombre}"
+                           placeholder="Busca un artista, p. ej. Rosalía" autocomplete="off" required
+                           aria-controls="panel-artistas">
                 </div>
 
-                <!-- Botones de búsqueda -->
-                <div class="d-flex flex-wrap gap-2 mt-4">
+                <a th:href="@{/artistas}" id="limpiar-busqueda" class="btn btn-ghost"
+                   th:classappend="${nombre == null or #strings.isEmpty(nombre)} ? 'd-none'">Limpiar</a>
 
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-search"></i>
-                        Buscar artistas
-                    </button>
-
-                    <a href="artistas.html" class="btn btn-outline-secondary">
-                        Limpiar filtros
-                    </a>
-
-                </div>
-
-            </form>
-
-        </section>
-
-        <!-- Catálogo de artistas -->
-        <section class="my-5">
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-
-                <h2 class="fw-bold">Nuestros artistas</h2>
-
-                <span class="text-body-secondary">
-                    6 artistas encontrados
-                </span>
+                <button type="submit" class="btn btn-primary px-4">
+                    Buscar artistas
+                </button>
 
             </div>
 
-            <div class="row g-4">
+            <p class="form-text mb-0 mt-2">
+                Los resultados se actualizan mientras escribes. Si no aparece tu artista, escribe su nombre
+                completo y pulsa «Buscar artistas».
+            </p>
 
-                <!-- Rosalía -->
-                <div class="col-12 col-md-6 col-lg-4">
+        </form>
 
-                    <article class="card h-100 text-center shadow p-4">
+        <!-- Panel que se sustituye mientras se escribe (ver js/artistas.js) -->
+        <div id="panel-artistas" aria-live="polite">
 
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
+            <!-- Resultados de la búsqueda -->
+            <section th:fragment="resultados" th:if="${resultados != null}" class="section pb-0">
 
-                            <img src="../static/img/rosalia.jpg"
-                                 class="rounded-circle object-fit-cover"
-                                 alt="Rosalía">
-
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="h4 fw-bold">Rosalía</h3>
-
-                            <p class="text-info">Pop</p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-people"></i>
-                                1.250 seguidores
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event"></i>
-                                1 próximo concierto
-                            </p>
-
-                            <a href="artista-detalle.html?id=1"
-                               class="btn btn-outline-info w-100">
-                                Ver artista
-                            </a>
-
-                            <a href="login.html"
-                               class="btn btn-primary w-100 mt-2">
-                                <i class="bi bi-heart"></i>
-                                Seguir
-                            </a>
-
-                        </div>
-
-                    </article>
-
+                <div class="section-head">
+                    <h2 th:text="${'Resultados para «' + nombre + '»'}">Resultados</h2>
+                    <span class="meta"
+                          th:text="${#lists.size(resultados) == 1} ? '1 artista encontrado' : ${#lists.size(resultados) + ' artistas encontrados'}">
+                        0 artistas encontrados
+                    </span>
                 </div>
 
-                <!-- Bad Bunny -->
-                <div class="col-12 col-md-6 col-lg-4">
-
-                    <article class="card h-100 text-center shadow p-4">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/badbunny.jpg"
-                                 class="rounded-circle object-fit-cover"
-                                 alt="Bad Bunny">
-
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="h4 fw-bold">Bad Bunny</h3>
-
-                            <p class="text-info">Reguetón</p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-people"></i>
-                                2.340 seguidores
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event"></i>
-                                1 próximo concierto
-                            </p>
-
-                            <a href="artista-detalle.html?id=2"
-                               class="btn btn-outline-info w-100">
-                                Ver artista
-                            </a>
-
-                            <a href="login.html"
-                               class="btn btn-primary w-100 mt-2">
-                                <i class="bi bi-heart"></i>
-                                Seguir
-                            </a>
-
-                        </div>
-
-                    </article>
-
+                <div th:if="${#lists.isEmpty(resultados)}" class="empty-state">
+                    <i class="bi bi-person-x"></i>
+                    <th:block th:if="${soloCatalogo}">
+                        Ningún artista del catálogo coincide. Escribe el nombre completo y pulsa «Buscar artistas»
+                        para buscarlo en TheAudioDB.
+                    </th:block>
+                    <th:block th:unless="${soloCatalogo}">No se ha encontrado ningún artista con ese nombre.</th:block>
                 </div>
 
-                <!-- Billie Eilish -->
-                <div class="col-12 col-md-6 col-lg-4">
-
-                    <article class="card h-100 text-center shadow p-4">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/billie.jpg"
-                                 class="rounded-circle object-fit-cover"
-                                 alt="Billie Eilish">
-
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="h4 fw-bold">Billie Eilish</h3>
-
-                            <p class="text-info">Pop alternativo</p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-people"></i>
-                                1.850 seguidores
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event"></i>
-                                1 próximo concierto
-                            </p>
-
-                            <a href="artista-detalle.html?id=3"
-                               class="btn btn-outline-info w-100">
-                                Ver artista
-                            </a>
-
-                            <a href="login.html"
-                               class="btn btn-primary w-100 mt-2">
-                                <i class="bi bi-heart"></i>
-                                Seguir
-                            </a>
-
-                        </div>
-
-                    </article>
-
+                <div class="row g-4">
+                    <div class="col-12 col-sm-6 col-lg-4 col-xl-3" th:each="a : ${resultados}">
+                        <article th:replace="~{:: tarjetaArtista(${a})}"></article>
+                    </div>
                 </div>
 
-                <!-- Aitana -->
-                <div class="col-12 col-md-6 col-lg-4">
+            </section>
 
-                    <article class="card h-100 text-center shadow p-4">
+            <!-- Sin búsqueda -->
+            <th:block th:fragment="inicial" th:if="${resultados == null}">
 
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
+                <!-- Artistas con conciertos programados -->
+                <section th:unless="${#lists.isEmpty(artistas)}" class="section pb-0">
 
-                            <img src="../static/img/aitana.jpg"
-                                 class="rounded-circle object-fit-cover"
-                                 alt="Aitana">
+                    <div class="section-head">
+                        <div>
+                            <span class="eyebrow">De gira</span>
+                            <h2>Artistas en gira</h2>
+                        </div>
+                        <span class="meta"
+                              th:text="${#lists.size(artistas) == 1} ? '1 artista con conciertos' : ${#lists.size(artistas) + ' artistas con conciertos'}">
+                            0 artistas con conciertos
+                        </span>
+                    </div>
+
+                    <div class="row g-4">
+
+                        <div class="col-12 col-sm-6 col-lg-4 col-xl-3" th:each="a : ${artistas}">
+
+                            <article class="artist-card">
+
+                                <div th:replace="~{fragments :: avatarArtista(${a.nombreArtista}, ${fotos[a.artistaId]}, '')}"></div>
+
+                                <h3 class="artist-card__name">
+                                    <a th:href="@{/artistas/{id}(id=${a.artistaId})}" th:text="${a.nombreArtista}">Artista</a>
+                                </h3>
+
+                                <p class="artist-card__meta"
+                                   th:text="${a.conciertos == 1} ? '1 concierto próximo' : ${a.conciertos + ' conciertos próximos'}">
+                                    2 conciertos próximos
+                                </p>
+
+                                <div class="artist-card__actions">
+                                    <div th:replace="~{:: botonSeguir(${a.artistaId})}"></div>
+                                </div>
+
+                            </article>
 
                         </div>
 
-                        <div class="card-body">
+                    </div>
 
-                            <h3 class="h4 fw-bold">Aitana</h3>
+                </section>
 
-                            <p class="text-info">Pop</p>
+                <!-- Catálogo de artistas -->
+                <section class="section pb-0">
 
-                            <p class="text-body-secondary">
-                                <i class="bi bi-people"></i>
-                                980 seguidores
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event"></i>
-                                1 próximo concierto
-                            </p>
-
-                            <a href="artista-detalle.html?id=4"
-                               class="btn btn-outline-info w-100">
-                                Ver artista
-                            </a>
-
-                            <a href="login.html"
-                               class="btn btn-primary w-100 mt-2">
-                                <i class="bi bi-heart"></i>
-                                Seguir
-                            </a>
-
+                    <div class="section-head">
+                        <div>
+                            <span class="eyebrow">Catálogo</span>
+                            <h2>Explora artistas</h2>
                         </div>
+                    </div>
 
-                    </article>
+                    <div th:if="${#lists.isEmpty(catalogo)}" class="empty-state">
+                        <i class="bi bi-mic"></i>
+                        Todavía no hay artistas en el catálogo. Usa el buscador para encontrar cualquier artista.
+                    </div>
 
-                </div>
-
-                <!-- Quevedo -->
-                <div class="col-12 col-md-6 col-lg-4">
-
-                    <article class="card h-100 text-center shadow p-4">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/quevedo.jpg"
-                                 class="rounded-circle object-fit-cover"
-                                 alt="Quevedo">
-
+                    <div class="row g-4">
+                        <div class="col-12 col-sm-6 col-lg-4 col-xl-3" th:each="a : ${catalogo}">
+                            <article th:replace="~{:: tarjetaArtista(${a})}"></article>
                         </div>
+                    </div>
 
-                        <div class="card-body">
+                </section>
 
-                            <h3 class="h4 fw-bold">Quevedo</h3>
+            </th:block>
 
-                            <p class="text-info">Reguetón</p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-people"></i>
-                                1.420 seguidores
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event"></i>
-                                1 próximo concierto
-                            </p>
-
-                            <a href="artista-detalle.html?id=5"
-                               class="btn btn-outline-info w-100">
-                                Ver artista
-                            </a>
-
-                            <a href="login.html"
-                               class="btn btn-primary w-100 mt-2">
-                                <i class="bi bi-heart"></i>
-                                Seguir
-                            </a>
-
-                        </div>
-
-                    </article>
-
-                </div>
-
-                <!-- Dua Lipa -->
-                <div class="col-12 col-md-6 col-lg-4">
-
-                    <article class="card h-100 text-center shadow p-4">
-
-                        <div class="ratio ratio-1x1 w-50 mx-auto">
-
-                            <img src="../static/img/dualipa.jpg"
-                                 class="rounded-circle object-fit-cover"
-                                 alt="Dua Lipa">
-
-                        </div>
-
-                        <div class="card-body">
-
-                            <h3 class="h4 fw-bold">Dua Lipa</h3>
-
-                            <p class="text-info">Pop</p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-people"></i>
-                                1.760 seguidores
-                            </p>
-
-                            <p class="text-body-secondary">
-                                <i class="bi bi-calendar-event"></i>
-                                1 próximo concierto
-                            </p>
-
-                            <a href="artista-detalle.html?id=6"
-                               class="btn btn-outline-info w-100">
-                                Ver artista
-                            </a>
-
-                            <a href="login.html"
-                               class="btn btn-primary w-100 mt-2">
-                                <i class="bi bi-heart"></i>
-                                Seguir
-                            </a>
-
-                        </div>
-
-                    </article>
-
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- Paginación -->
-        <nav aria-label="Paginación de artistas">
-
-            <ul class="pagination justify-content-center flex-wrap">
-
-                <li class="page-item disabled">
-                    <span class="page-link">Anterior</span>
-                </li>
-
-                <li class="page-item active">
-                    <a class="page-link" href="?page=0" aria-current="page">1</a>
-                </li>
-
-                <li class="page-item">
-                    <a class="page-link" href="?page=1">2</a>
-                </li>
-
-                <li class="page-item">
-                    <a class="page-link" href="?page=2">3</a>
-                </li>
-
-                <li class="page-item">
-                    <a class="page-link" href="?page=1">Siguiente</a>
-                </li>
-
-            </ul>
-
-        </nav>
+        </div>
 
     </main>
 
-    <!-- Pie de página -->
-    <footer class="bg-black border-top border-secondary text-center py-4 mt-5">
+    <th:block th:if="false">
 
-        <div class="container">
+        <!-- Tarjeta de un artista (ArtistaResponse) -->
+        <article th:fragment="tarjetaArtista(a)" class="artist-card">
 
-            <h4 class="text-info fw-bold">ArtistInTown</h4>
+            <div th:replace="~{fragments :: avatarArtista(${a.nombreArtista}, ${a.foto}, '')}"></div>
 
-            <p class="text-body-secondary">
-                Tu música, tus artistas, tus conciertos.
+            <h3 class="artist-card__name">
+                <a th:href="@{/artistas/{id}(id=${a.artistaId})}" th:text="${a.nombreArtista}">Artista</a>
+            </h3>
+
+            <p class="artist-card__meta">
+                <span th:if="${a.generoMusica != null}" th:text="${a.generoMusica}">Pop</span>
+                <span th:if="${a.generoMusica != null and a.pais != null}"> · </span>
+                <span th:if="${a.pais != null}" th:text="${a.pais}">España</span>
             </p>
 
-            <div class="d-flex flex-wrap justify-content-center gap-4 mb-3">
-
-                <a href="index.html" class="text-white text-decoration-none">
-                    Inicio
-                </a>
-
-                <a href="conciertos.html" class="text-white text-decoration-none">
-                    Conciertos
-                </a>
-
-                <a href="artistas.html" class="text-white text-decoration-none">
-                    Artistas
-                </a>
-
+            <div class="artist-card__actions">
+                <div th:replace="~{:: botonSeguir(${a.artistaId})}"></div>
             </div>
 
-            <small class="text-body-secondary">
-                &copy; 2026 ArtistInTown | Proyecto grupal 2º DAW
-            </small>
+        </article>
+
+        <!-- Seguir / dejar de seguir (o iniciar sesión) -->
+        <div th:fragment="botonSeguir(artistaId)" th:remove="tag">
+
+            <a th:if="${usuarioActual == null}" th:href="@{/login}" class="btn btn-outline-light btn-sm">
+                <i class="bi bi-heart"></i>
+                Seguir
+            </a>
+
+            <form th:if="${usuarioActual != null and !#sets.contains(seguidos, artistaId)}"
+                  th:action="@{/artistas/{id}/seguir(id=${artistaId})}" method="post" class="m-0">
+                <input type="hidden" name="volver" th:value="${'/artistas' + (nombre != null and !#strings.isEmpty(nombre) ? '?nombre=' + #uris.escapeQueryParam(nombre) : '')}">
+                <button type="submit" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-heart"></i>
+                    Seguir
+                </button>
+            </form>
+
+            <form th:if="${usuarioActual != null and #sets.contains(seguidos, artistaId)}"
+                  th:action="@{/artistas/{id}/dejar-de-seguir(id=${artistaId})}" method="post" class="m-0">
+                <input type="hidden" name="volver" th:value="${'/artistas' + (nombre != null and !#strings.isEmpty(nombre) ? '?nombre=' + #uris.escapeQueryParam(nombre) : '')}">
+                <button type="submit" class="btn btn-primary btn-sm" title="Dejar de seguir">
+                    <i class="bi bi-heart-fill"></i>
+                    Siguiendo
+                </button>
+            </form>
 
         </div>
+    </th:block>
 
-    </footer>
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments :: pie}"></footer>
+
+    <script th:src="@{/js/artistas.js}" defer></script>
 
 </body>
 

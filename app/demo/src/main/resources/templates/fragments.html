@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!--
+    Piezas comunes a todas las paginas. Se incluyen con th:replace, p. ej.:
+    <head th:replace="~{fragments :: head('Inicio')}"></head>
+-->
+
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0b11">
+
+    <title th:text="${titulo} + ' · ArtistInTown'">ArtistInTown</title>
+
+    <!-- Tipografías -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Tema propio (siempre después de Bootstrap) -->
+    <link href="../static/css/app.css" th:href="@{/css/app.css}" rel="stylesheet">
+
+    <!-- JS de Bootstrap: menú plegable en móvil -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+</head>
+
+<body>
+
+    <!-- Logotipo -->
+    <a th:fragment="marca" class="ait-brand navbar-brand me-0" th:href="@{/}">
+        <span class="ait-brand__logo"><i class="bi bi-music-note-beamed"></i></span>
+        ArtistInTown
+    </a>
+
+    <!-- Barra de navegación de la web publica. activo: inicio, conciertos, artistas, cuenta, admin -->
+    <nav th:fragment="navbar(activo)" class="ait-nav navbar navbar-expand-lg" aria-label="Navegación principal">
+
+        <div class="container">
+
+            <a th:replace="~{fragments :: marca}"></a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
+                    aria-controls="menuPrincipal" aria-expanded="false" aria-label="Abrir menú">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="menuPrincipal">
+
+                <ul class="navbar-nav mx-lg-auto">
+
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}"
+                           th:classappend="${activo == 'inicio'} ? 'active'"
+                           th:aria-current="${activo == 'inicio'} ? 'page'">Inicio</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/conciertos}"
+                           th:classappend="${activo == 'conciertos'} ? 'active'"
+                           th:aria-current="${activo == 'conciertos'} ? 'page'">Conciertos</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/artistas}"
+                           th:classappend="${activo == 'artistas'} ? 'active'"
+                           th:aria-current="${activo == 'artistas'} ? 'page'">Artistas</a>
+                    </li>
+
+                    <li class="nav-item" th:if="${usuarioActual != null and usuarioActual.rol == 'Administrador'}">
+                        <a class="nav-link" th:href="@{/admin}"
+                           th:classappend="${activo == 'admin'} ? 'active'">
+                            <i class="bi bi-shield-lock me-1"></i>Administración
+                        </a>
+                    </li>
+
+                </ul>
+
+                <div class="nav-actions d-flex flex-wrap align-items-center gap-2">
+
+                    <!-- Sin sesión (el panel de administración siempre tiene sesión) -->
+                    <th:block th:if="${usuarioActual == null and activo != 'admin'}">
+                        <a class="btn btn-ghost" th:href="@{/registro}">Crear cuenta</a>
+                        <a class="btn btn-primary" th:href="@{/login}">Iniciar sesión</a>
+                    </th:block>
+
+                    <!-- Con sesión -->
+                    <th:block th:if="${usuarioActual != null or activo == 'admin'}"
+                              th:with="nombre=${usuarioActual != null and !#strings.isEmpty(usuarioActual.nombreUsuario)} ? ${usuarioActual.nombreUsuario} : 'Administrador'">
+
+                        <a class="ait-user" th:href="@{/mi-cuenta}"
+                           th:classappend="${activo == 'cuenta'} ? 'active'" title="Mi cuenta">
+                            <span class="avatar" th:text="${#strings.substring(nombre, 0, 1)}">U</span>
+                            <span th:text="${nombre}">Mi cuenta</span>
+                        </a>
+
+                        <form th:action="@{/logout}" method="post" class="m-0">
+                            <button type="submit" class="btn btn-ghost" title="Cerrar sesión" aria-label="Cerrar sesión">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span class="d-lg-none">Cerrar sesión</span>
+                            </button>
+                        </form>
+
+                    </th:block>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </nav>
+
+    <!-- Mensajes tras una acción (atributos flash "exito" y "error") -->
+    <div th:fragment="alertas" th:remove="tag">
+
+        <div th:if="${exito}" class="alert alert-success" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${exito}">Operación realizada</span>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span th:text="${error}">Ha ocurrido un error</span>
+        </div>
+
+    </div>
+
+    <!-- Pie de página de la web publica -->
+    <footer th:fragment="pie" class="ait-footer">
+
+        <div class="container">
+
+            <div class="row g-4">
+
+                <div class="col-12 col-md-6 col-lg-5">
+                    <a th:replace="~{fragments :: marca}"></a>
+                    <p class="mt-3 mb-0" style="max-width: 32ch">
+                        Tu música, tus artistas, tus conciertos. Descubre quién toca cerca de ti.
+                    </p>
+                </div>
+
+                <div class="col-6 col-md-3 col-lg-2 offset-lg-3">
+                    <h3>Explorar</h3>
+                    <ul>
+                        <li><a th:href="@{/}">Inicio</a></li>
+                        <li><a th:href="@{/conciertos}">Conciertos</a></li>
+                        <li><a th:href="@{/artistas}">Artistas</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-md-3 col-lg-2">
+                    <h3>Cuenta</h3>
+                    <ul>
+                        <li th:if="${usuarioActual == null}"><a th:href="@{/login}">Iniciar sesión</a></li>
+                        <li th:if="${usuarioActual == null}"><a th:href="@{/registro}">Crear cuenta</a></li>
+                        <li th:if="${usuarioActual != null}"><a th:href="@{/mi-cuenta}">Mi cuenta</a></li>
+                        <li th:if="${usuarioActual != null}"><a th:href="@{/mi-cuenta}">Mis entradas</a></li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <div class="ait-footer__bottom d-flex flex-wrap justify-content-between gap-2">
+                <span>&copy; 2026 ArtistInTown · Proyecto grupal 2º DAW</span>
+                <span>Datos de artistas: TheAudioDB</span>
+            </div>
+
+        </div>
+
+    </footer>
+
+    <!-- Tarjeta de concierto (listados). El color del cartel varía con el id del concierto -->
+    <article th:fragment="tarjetaConcierto(c)" class="gig-card"
+             th:style="${'--hue:' + (260 + (c.conciertoId * 47) % 110)}">
+
+        <div class="gig-card__poster">
+
+            <div class="date-chip">
+                <span class="date-chip__day" th:text="${#temporals.format(c.fecha, 'd')}">12</span>
+                <span class="date-chip__month"
+                      th:text="${#strings.replace(#temporals.format(c.fecha, 'MMM'), '.', '')}">jun</span>
+            </div>
+
+            <i class="gig-card__glyph bi bi-music-note-beamed"></i>
+
+        </div>
+
+        <div class="gig-card__body">
+
+            <h3 class="gig-card__title">
+                <a th:href="@{/conciertos/{id}(id=${c.conciertoId})}" th:text="${c.nombreArtista}">Artista</a>
+            </h3>
+
+            <ul class="gig-card__meta">
+                <li>
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span th:text="${c.recinto + ' · ' + c.ciudad}">Recinto · Ciudad</span>
+                </li>
+                <li>
+                    <i class="bi bi-calendar-event-fill"></i>
+                    <span th:text="${#temporals.format(c.fecha, 'EEEE, d ''de'' MMMM yyyy')}">sábado, 1 de enero 2027</span>
+                </li>
+            </ul>
+
+            <div class="gig-card__footer">
+                <span class="price">
+                    <!-- importado de SeatGeek: su precio no esta en euros -->
+                    <span th:if="${c.url != null and c.precio == 0}">Ver en SeatGeek</span>
+                    <span th:unless="${c.url != null and c.precio == 0}"
+                          th:text="${#numbers.formatDecimal(c.precio, 1, 'POINT', 2, 'COMMA') + ' €'}">45,00 €</span>
+                </span>
+                <span class="gig-card__cta">Ver concierto <i class="bi bi-arrow-right"></i></span>
+            </div>
+
+        </div>
+
+    </article>
+
+    <!-- Foto del artista o sus iniciales. clase: modificador de tamaño (artist-avatar--sm, --lg o '') -->
+    <div th:fragment="avatarArtista(nombre, foto, clase)" class="artist-avatar" th:classappend="${clase}">
+        <img th:if="${foto != null}" th:src="${foto}" th:alt="${nombre}" alt="Artista" loading="lazy">
+        <span th:unless="${foto != null}" th:text="${#strings.substring(nombre, 0, 1)}" aria-hidden="true">A</span>
+    </div>
+
+    <!-- Barra superior del panel de administración -->
+    <nav th:fragment="adminNavbar" th:replace="~{fragments :: navbar('admin')}"></nav>
+
+    <!-- Menú lateral del panel. activo: panel, usuarios, conciertos, estadisticas, logs -->
+    <aside th:fragment="adminSidebar(activo)" class="col-12 col-md-4 col-lg-3 col-xl-2">
+
+        <div class="admin-sidebar">
+
+            <h2 class="admin-sidebar__title">
+                <i class="bi bi-shield-lock"></i>
+                Administración
+            </h2>
+
+            <nav class="nav flex-column gap-1">
+
+                <a th:href="@{/admin}" class="nav-link" th:classappend="${activo == 'panel'} ? 'active'">
+                    <i class="bi bi-grid-1x2"></i>
+                    Panel principal
+                </a>
+
+                <a th:href="@{/admin/usuarios}" class="nav-link" th:classappend="${activo == 'usuarios'} ? 'active'">
+                    <i class="bi bi-people"></i>
+                    Usuarios
+                </a>
+
+                <a th:href="@{/admin/conciertos}" class="nav-link" th:classappend="${activo == 'conciertos'} ? 'active'">
+                    <i class="bi bi-calendar-event"></i>
+                    Conciertos
+                </a>
+
+                <a th:href="@{/admin/estadisticas}" class="nav-link" th:classappend="${activo == 'estadisticas'} ? 'active'">
+                    <i class="bi bi-bar-chart"></i>
+                    Estadísticas
+                </a>
+
+                <a th:href="@{/admin/logs}" class="nav-link" th:classappend="${activo == 'logs'} ? 'active'">
+                    <i class="bi bi-journal-text"></i>
+                    Registro de actividad
+                </a>
+
+                <hr>
+
+                <a th:href="@{/}" class="nav-link">
+                    <i class="bi bi-arrow-left"></i>
+                    Volver a la web
+                </a>
+
+            </nav>
+
+        </div>
+
+    </aside>
+
+    <!-- Pie de página del panel -->
+    <footer th:fragment="adminFooter" class="ait-footer mt-4 py-4">
+
+        <div class="container-fluid px-3 px-md-4 d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; 2026 ArtistInTown · Panel de administración</span>
+            <span>Proyecto grupal 2º DAW</span>
+        </div>
+
+    </footer>
+
+</body>
+
+</html>
