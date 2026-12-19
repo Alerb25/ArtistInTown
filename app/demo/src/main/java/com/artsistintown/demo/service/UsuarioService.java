@@ -17,6 +17,7 @@ import com.artsistintown.demo.dto.ArtistaResponse;
 import com.artsistintown.demo.dto.ArtistaSeguido;
 import com.artsistintown.demo.dto.UsuarioRequest;
 import com.artsistintown.demo.dto.UsuarioResponse;
+import com.artsistintown.demo.model.AccionAdmin;
 import com.artsistintown.demo.model.Usuario;
 import com.artsistintown.demo.repository.EntradaRepository;
 import com.artsistintown.demo.repository.UsuarioRepository;
@@ -32,6 +33,7 @@ public class UsuarioService {
     private final EntradaRepository entradaRepository;
     private final ArtistaService artistaService;
     private final PasswordEncoder passwordEncoder;
+    private final LogAdminService logAdmin;
 
     @Transactional(readOnly = true)
     public Page<UsuarioResponse> listar(Pageable pageable) {
@@ -68,7 +70,10 @@ public class UsuarioService {
         }
         Usuario u = new Usuario();
         aplicar(u, req);
-        return UsuarioResponse.from(usuarioRepository.save(u));
+        Usuario guardado = usuarioRepository.save(u);
+        logAdmin.registrar(AccionAdmin.USUARIO_CREADO, guardado.getUsuarioId(),
+                describir(guardado) + " con rol " + guardado.getRol());
+        return UsuarioResponse.from(guardado);
     }
 
     // alta desde el formulario de /registro: cuenta con correo y contraseña
@@ -115,8 +120,16 @@ public class UsuarioService {
         if (!u.getEmail().equalsIgnoreCase(req.email()) && usuarioRepository.existsByEmailIgnoreCase(req.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un usuario con ese email");
         }
+        String cambios = cambios(u, req);
+        boolean cambiaRol = !u.getRol().equals(req.rol());
         aplicar(u, req);
-        return UsuarioResponse.from(usuarioRepository.save(u));
+        Usuario guardado = usuarioRepository.save(u);
+        // un administrador editando su propio perfil sin cambiar su rol no es una accion de administracion
+        boolean propio = logAdmin.adminActual().filter(id::equals).isPresent();
+        if (!cambios.isEmpty() && (!propio || cambiaRol)) {
+            logAdmin.registrar(AccionAdmin.USUARIO_EDITADO, id, describir(guardado) + ": " + cambios);
+        }
+        return UsuarioResponse.from(guardado);
     }
 
     public void eliminar(Long id) {
@@ -127,6 +140,10 @@ public class UsuarioService {
                     "El usuario tiene entradas: cancélalas antes de eliminarlo");
         }
         usuarioRepository.delete(u);
+        // si un administrador borra su propia cuenta no se registra
+        if (logAdmin.adminActual().filter(id::equals).isEmpty()) {
+            logAdmin.registrar(AccionAdmin.USUARIO_ELIMINADO, id, describir(u) + " con rol " + u.getRol());
+        }
     }
 
     // Favoritos: seguir o dejar de seguir artistas.
@@ -175,6 +192,25 @@ public class UsuarioService {
         if (!Usuario.ROLES.contains(rol)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rol no válido. Permitidos: " + Usuario.ROLES);
         }
+    }
+
+    private static String describir(Usuario u) {
+        return u.getNombreUsuario() + " (" + u.getEmail() + ")";
+    }
+
+    // "nombre: Ana → Ana B; rol: Registrado → Invitado"; vacio si no cambia nada
+    private static String cambios(Usuario u, UsuarioRequest req) {
+        List<String> cambios = new ArrayList<>();
+        if (!u.getNombreUsuario().equals(req.nombreUsuario())) {
+            cambios.add("nombre: " + u.getNombreUsuario() + " → " + req.nombreUsuario());
+        }
+        if (!u.getEmail().equals(req.email())) {
+            cambios.add("email: " + u.getEmail() + " → " + req.email());
+        }
+        if (!u.getRol().equals(req.rol())) {
+            cambios.add("rol: " + u.getRol() + " → " + req.rol());
+        }
+        return String.join("; ", cambios);
     }
 
     private void aplicar(Usuario u, UsuarioRequest req) {

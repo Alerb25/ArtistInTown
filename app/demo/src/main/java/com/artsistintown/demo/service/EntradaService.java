@@ -1,6 +1,7 @@
 package com.artsistintown.demo.service;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.artsistintown.demo.dto.EntradaRequest;
 import com.artsistintown.demo.dto.EntradaResponse;
 import com.artsistintown.demo.email.EntradaCreadaEvent;
+import com.artsistintown.demo.model.AccionAdmin;
 import com.artsistintown.demo.model.Concierto;
 import com.artsistintown.demo.model.Entrada;
 import com.artsistintown.demo.model.Usuario;
@@ -34,6 +36,7 @@ public class EntradaService {
     private final UsuarioRepository usuarioRepository;
     private final ConciertoRepository conciertoRepository;
     private final ApplicationEventPublisher eventos;
+    private final LogAdminService logAdmin;
 
     // valida que el usuario y el concierto existan, que no haya entrada repetida
     // y genera el codigo UUID para el QR
@@ -56,6 +59,10 @@ public class EntradaService {
         e.setConcierto(concierto);
         e.setCodigoEntrada(generarCodigo());
         Entrada guardada = entradaRepository.save(e);
+        // un administrador que consigue entrada para si mismo no hace una accion de administracion
+        if (logAdmin.adminActual().filter(usuario.getUsuarioId()::equals).isEmpty()) {
+            logAdmin.registrar(AccionAdmin.ENTRADA_CREADA, guardada.getEntradaId(), describir(guardada));
+        }
 
         // el email de confirmacion se envia cuando se confirma la transaccion
         eventos.publishEvent(new EntradaCreadaEvent(usuario.getEmail(), usuario.getNombreUsuario(),
@@ -94,13 +101,26 @@ public class EntradaService {
 
     // cancelar asistencia
     public void cancelar(Long id) {
-        entradaRepository.delete(buscar(id));
+        Entrada e = buscar(id);
+        entradaRepository.delete(e);
+        // solo se registra si un administrador cancela la entrada de otro usuario
+        if (logAdmin.adminActual().filter(e.getUsuario().getUsuarioId()::equals).isEmpty()) {
+            logAdmin.registrar(AccionAdmin.ENTRADA_CANCELADA, id, describir(e));
+        }
     }
 
     @Transactional(readOnly = true)
     public Entrada buscar(Long id) {
         return entradaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Entrada no encontrada"));
+    }
+
+    // "Ana (ana@x.com) · Coldplay · 01/05/2030 · Madrid"
+    private static String describir(Entrada e) {
+        Usuario u = e.getUsuario();
+        Concierto c = e.getConcierto();
+        return u.getNombreUsuario() + " (" + u.getEmail() + ") · " + c.getNombreArtista() + " · "
+                + c.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " · " + c.getCiudad();
     }
 
     private String generarCodigo() {
