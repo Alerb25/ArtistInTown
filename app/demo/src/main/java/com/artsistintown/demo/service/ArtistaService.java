@@ -1,133 +1,154 @@
 package com.artsistintown.demo.service;
 
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.ArrayList;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.artsistintown.demo.dto.ArtistaConConciertos;
 import com.artsistintown.demo.dto.ArtistaResponse;
+import com.artsistintown.demo.model.Artista;
+import com.artsistintown.demo.repository.ArtistaRepository;
 
 import lombok.RequiredArgsConstructor;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Artistas: se leen del catalogo local (tabla artista) y solo se consulta TheAudioDB
+ * para los que aun no estan cargados o para buscar un nombre exacto. Todo lo que se
+ * lee de TheAudioDB se guarda en el catalogo.
+ */
 @Service
 @RequiredArgsConstructor
 public class ArtistaService {
 
-    private static final String API_URL = "https://www.theaudiodb.com/api/v1/json/123";
-    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    private final TheAudioDbCliente api;
+    private final ArtistaRepository artistaRepository;
 
-    // el JsonMapper (Jackson 3) que configura Spring Boot
-    private final JsonMapper jsonMapper;
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
-
+    // busqueda por nombre exacto en TheAudioDB; los resultados pasan al catalogo
     public List<ArtistaResponse> buscarPorNombre(String nombre) {
         if (nombre == null || nombre.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre del artista es obligatorio");
         }
+        List<ArtistaResponse> encontrados = api.buscarPorNombre(nombre);
+        encontrados.forEach(this::guardar);
+        return encontrados;
+    }
 
-        String encoded = URLEncoder.encode(nombre.trim(), StandardCharsets.UTF_8).replace("+", "%20");
-        JsonNode artistas = consultar(API_URL + "/search.php?s=" + encoded).path("artists");
-        if (!artistas.isArray()) {
+    // busqueda por parte del nombre, solo en el catalogo (no consulta TheAudioDB)
+    public List<ArtistaResponse> buscarEnCatalogo(String texto, int limite) {
+        if (texto == null || texto.isBlank()) {
             return List.of();
         }
+        return artistaRepository.buscarPorNombre(texto.trim(), Limit.of(limite)).stream()
+                .map(ArtistaService::aRespuesta).toList();
+    }
 
-        List<ArtistaResponse> respuestas = new ArrayList<>();
-        for (JsonNode artista : artistas) {
-            respuestas.add(mapear(artista));
-        }
-        return respuestas;
+    public List<ArtistaResponse> catalogo(int limite) {
+        return artistaRepository.findAllByOrderByNombreAsc(Limit.of(limite)).stream()
+                .map(ArtistaService::aRespuesta).toList();
+    }
+
+    // foto de cada artista del catalogo que la tenga
+    public Map<String, String> fotos(Collection<String> ids) {
+        return artistaRepository.findAllById(ids).stream()
+                .filter(a -> a.getFoto() != null)
+                .collect(Collectors.toMap(Artista::getArtistaId, Artista::getFoto));
     }
 
     public ArtistaResponse buscarPorId(String id) {
         if (id == null || id.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El id externo del artista es obligatorio");
         }
-
-        JsonNode artistas = consultar(API_URL + "/artist.php?i=" + URLEncoder.encode(id, StandardCharsets.UTF_8))
-                .path("artists");
-        if (!artistas.isArray() || artistas.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista externo no encontrado");
+        Optional<Artista> guardado = artistaRepository.findById(id);
+        if (guardado.isPresent() && guardado.get().getActualizadoEn() != null) {
+            return aRespuesta(guardado.get());
         }
-        return mapear(artistas.get(0));
-    }
-
-    private JsonNode consultar(String url) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .GET()
-                    .timeout(TIMEOUT)
-                    .header("Accept", "application/json")
-                    .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-            if (response.statusCode() == 404) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista externo no encontrado");
-            }
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "Error al consultar la API externa de artistas");
-            }
-            return jsonMapper.readTree(response.body());
+            ArtistaResponse artista = api.buscarPorId(id).orElseThrow(
+                    () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artista externo no encontrado"));
+            guardar(artista);
+            return artista;
         } catch (ResponseStatusException e) {
+            // si TheAudioDB no responde se usa lo que haya en el catalogo (al menos el nombre)
+            if (guardado.isPresent() && e.getStatusCode() != HttpStatus.NOT_FOUND) {
+                return aRespuesta(guardado.get());
+            }
             throw e;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "No se pudo consultar la API externa de artistas", e);
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "No se pudo consultar la API externa de artistas", e);
         }
     }
 
-    // TheAudioDB devuelve todos los valores como texto (tambien los numeros) y null
-    // en los campos que no tiene
-    ArtistaResponse mapear(JsonNode artista) {
-        String biografia = texto(artista, "strBiographyES");
-        if (biografia == null) {
-            biografia = texto(artista, "strBiographyEN");
+    // --- mantenimiento del catalogo (ArtistaRefresco) ---
+
+    // añade un artista conocido solo por id y nombre; se completa al actualizarlo
+    public void registrar(String id, String nombre) {
+        if (!artistaRepository.existsById(id)) {
+            guardarSinConflictos(new Artista(id, recortar(nombre, 100)));
         }
-        return new ArtistaResponse(
-                texto(artista, "idArtist"),
-                texto(artista, "strArtist"),
-                texto(artista, "strGenre"),
-                texto(artista, "strArtistThumb"),
-                biografia,
-                texto(artista, "strCountry"),
-                entero(artista, "intCharted"));
     }
 
-    private static String texto(JsonNode nodo, String campo) {
-        JsonNode valor = nodo.path(campo);
-        if (valor.isNull() || valor.isMissingNode()) {
-            return null;
-        }
-        String texto = valor.asString().trim();
-        return texto.isEmpty() ? null : texto;
+    public int incorporarDeConciertos() {
+        List<ArtistaConConciertos> nuevos = artistaRepository.deConciertosSinCatalogo();
+        nuevos.forEach(a -> registrar(a.artistaId(), a.nombreArtista()));
+        return nuevos.size();
     }
 
-    private static int entero(JsonNode nodo, String campo) {
-        String texto = texto(nodo, campo);
-        if (texto == null) {
-            return 0;
+    public List<String> pendientesDeActualizar(LocalDateTime antesDe, int limite) {
+        return artistaRepository.pendientesDeActualizar(antesDe, Limit.of(limite));
+    }
+
+    // vuelve a leer el artista de TheAudioDB
+    public void actualizar(String id) {
+        Optional<ArtistaResponse> leido = api.buscarPorId(id);
+        if (leido.isPresent()) {
+            guardar(leido.get());
+        } else {
+            // TheAudioDB ya no lo tiene: se conserva y se marca para no reintentarlo en cada ronda
+            artistaRepository.findById(id).ifPresent(a -> {
+                a.setActualizadoEn(LocalDateTime.now());
+                guardarSinConflictos(a);
+            });
         }
+    }
+
+    private void guardar(ArtistaResponse r) {
+        if (r.artistaId() == null || r.nombreArtista() == null) {
+            return;
+        }
+        Artista a = artistaRepository.findById(r.artistaId()).orElseGet(Artista::new);
+        a.setArtistaId(r.artistaId());
+        a.setNombre(recortar(r.nombreArtista(), 100));
+        a.setGenero(recortar(r.generoMusica(), 100));
+        a.setPais(recortar(r.pais(), 100));
+        a.setFoto(r.foto() != null && r.foto().length() <= 500 ? r.foto() : null);
+        a.setBiografia(r.biografia());
+        a.setVecesEnListas(r.vecesEnListas());
+        a.setActualizadoEn(LocalDateTime.now());
+        guardarSinConflictos(a);
+    }
+
+    // dos peticiones a la vez pueden intentar crear el mismo artista: basta con que gane una
+    private void guardarSinConflictos(Artista a) {
         try {
-            return Integer.parseInt(texto);
-        } catch (NumberFormatException e) {
-            return 0;
+            artistaRepository.save(a);
+        } catch (DataIntegrityViolationException e) {
+            // ya guardado por otra peticion
         }
+    }
+
+    private static String recortar(String texto, int max) {
+        return texto == null || texto.length() <= max ? texto : texto.substring(0, max);
+    }
+
+    private static ArtistaResponse aRespuesta(Artista a) {
+        return new ArtistaResponse(a.getArtistaId(), a.getNombre(), a.getGenero(), a.getFoto(),
+                a.getBiografia(), a.getPais(), a.getVecesEnListas());
     }
 }
