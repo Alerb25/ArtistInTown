@@ -38,4 +38,12 @@ public class Concierto {
 
     @Column(nullable = false)
     private double precio;
+
+    // id del evento en SeatGeek; null si el concierto lo creo un administrador
+    @Column(unique = true, length = 50)
+    private String seatgeekId;
+
+    // pagina del evento en SeatGeek
+    @Column(length = 500)
+    private String url;
 }

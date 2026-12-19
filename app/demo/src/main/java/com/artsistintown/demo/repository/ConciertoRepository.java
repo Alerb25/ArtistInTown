@@ -35,6 +35,8 @@ public interface ConciertoRepository extends JpaRepository<Concierto, Long> {
 
     Optional<Concierto> findFirstByArtistaId(String artistaId);
 
+    Optional<Concierto> findBySeatgeekId(String seatgeekId);
+
     // artistas distintos con algun concierto (los artistas no se guardan en la BD)
     @Query("select count(distinct c.artistaId) from Concierto c")
     long contarArtistas();
